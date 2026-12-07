@@ -1,0 +1,157 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+    --primary-50: #FAFCFF;
+    --secondary-50: #FFFDFB;
+    --secondary-100: #FFE8D2;
+    --secondary-200: #FFD7AC;
+    --secondary-300: #91A0F6;
+    --secondary-400: #FFBC65;
+    --secondary-500: #83E7FF;
+    --secondary-600: #FF9820;
+    --secondary-700: #F97207;
+    --secondary-800: #DD4E02;
+    --secondary-900: #B73206;
+    --primary-100: #CDDFFF;
+    --primary-200: #A2BFFF;
+    --primary-300: #7A9EFC;
+    --primary-400: #537BF7;
+    --primary-500: #19BFCE;
+    --primary-600: #1440DF;
+    --primary-700: #002CBF;
+    --primary-800: #001C9F;
+    --primary-900: #001080;
+    --tertiary-50: #FFFBFE;
+    --tertiary-100: #F8D6F2;
+    --tertiary-200: #F1B1E3;
+    --tertiary-300: #E88FD2;
+    --tertiary-400: #DD6EBE;
+    --tertiary-500: #D14EA8;
+    --tertiary-600: #C03494;
+    --tertiary-700: #A9207E;
+    --tertiary-800: #8C1067;
+    --tertiary-900: #66054D;
+
+    /*Primary*/
+    --primary-contrast: #FFFFFF;
+    --teruary-main: #D14EA8;
+    --primary: var(--primary-500);
+    --infor: #03A9F4;
+    --success: #4CAF50;
+    --error-main: #F44336;
+    --warning-dark: #F57C00;
+    --neutral: #F4F6F8;
+
+    /*Text*/
+    --text-secondary: #637381;
+    --text-primary: #212B36;
+    --text-disabled: #919EAB;
+    --brand-gradient-end: #6D5DF6;
+
+}
+
+@theme inline {
+    --font-sans: var(--font-public-sans), "Public Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-heading: var(--font-space-grotesk), "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+    --color-primary-contrastText: rgba(0, 0, 0, 0.87);
+    --color-primary-lighter: var(--primary-100);
+    --color-secondary: var(--text-secondary);
+    --color-secondary-contrastText: rgba(0, 0, 0, 0.87);
+    --color-secondary-lighter: var(--secondary-100);
+    --color-secondary-light: var(--secondary-300);
+    --color-secondary-main: var(--secondary-500);
+    --color-secondary-dark: var(--secondary-700);
+    --color-secondary-darker: var(--secondary-900);
+    --color-primary-light: var(--primary-300);
+    --color-primary-main: var(--primary-500);
+    --color-primary-dark: var(--primary-700);
+    --color-primary-darker: var(--primary-900);
+    --color-tertiary-contrastText: rgba(0, 0, 0, 0.87);
+    --color-tertiary-lighter: var(--tertiary-100);
+    --color-tertiary-light: var(--tertiary-300);
+    --color-tertiary-main: var(--tertiary-500);
+    --color-tertiary-dark: var(--tertiary-700);
+    --color-tertiary-darker: var(--tertiary-900);
+    --color-transparent-_primary: rgba(47, 87, 239, 0.08);
+    --color-transparent-_secondary: rgba(255, 177, 69, 0.08);
+    --color-transparent-_tertiary: rgba(209, 78, 168, 0.08);
+    --color-shadow-color-primary-color: rgba(47, 87, 239, 0.24);
+    --color-shadow-color-secondary-color: rgba(255, 177, 69, 0.24);
+    --color-shadow-color-tertiary-color: rgba(209, 78, 168, 0.24);
+    --color-infor: var(--infor);
+    --color-success: var(--success);
+    --color-error-main: var(--error-main);
+    --color-info-main: var(--infor);
+    --color-warning-dark: var(--warning-dark);
+    --color-background-neutral: var(--neutral);
+    --color-text-primary: var(--text-primary);
+    --color-text-secondary: var(--text-secondary);
+    --color-text-disabled: var(--text-disabled);
+    --color-brand-gradient-end: var(--brand-gradient-end);
+}
+
+.dark {
+}
+
+@layer components {
+    .box-shadow-card {
+        box-shadow: 0px 0px 2px 0px rgba(25, 158, 171, 0.20);
+    }
+
+    .box-shadow-feedback {
+        box-shadow: 0px 16px 32px 0px rgba(145, 158, 171, 0.16);
+    }
+
+    .box-shadow-component {
+        box-shadow: 0px 12px 24px -4px rgba(25, 158, 171, 0.20);
+    }
+
+    .box-shadow-page {
+        box-shadow:
+            /* Shadow 1: soft/color */
+                0px 12px 24px -4px rgba(153, 158, 171, 0.12),
+
+                    /* Shadow 2: hard/color */
+                0px 0px 2px 0px rgba(153, 158, 171, 0.20);
+    }
+
+    .font-heading {
+        font-family: var(--font-heading);
+    }
+
+    .text-brand-gradient {
+        background-image: linear-gradient(90deg, var(--primary-500) 0%, var(--brand-gradient-end) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+    .home-section-label {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 100px;
+        border: 1px solid rgba(25, 191, 206, 0.16);
+        background: rgba(25, 191, 206, 0.08);
+        padding: 8px 16px;
+        font-size: 16px;
+        line-height: 24px;
+        color: var(--primary-500);
+        white-space: nowrap;
+    }
+
+}
+
+
+@layer base {
+    * {
+        color: var(--text-primary);
+    }
+
+    body {
+        color: var(--text-primary);
+    }
+}

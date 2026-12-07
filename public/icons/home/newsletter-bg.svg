@@ -1,0 +1,34 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="1280" height="600" viewBox="0 0 1280 600" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Background/Newsletter" clip-path="url(#clip0_0_638)">
+<rect width="1280" height="600" fill="#F4F6F8"/>
+<g id="cyan" opacity="0.4" filter="url(#filter0_f_0_638)">
+<circle cx="150" cy="150" r="150" transform="matrix(-1 0 0 1 615 89)" fill="#DFE0FD"/>
+</g>
+<g id="pink" opacity="0.6" filter="url(#filter1_f_0_638)">
+<circle cx="123.5" cy="123.5" r="123.5" transform="matrix(-1 0 0 1 302 389)" fill="#FFE5F2"/>
+</g>
+<g id="inddigo" opacity="0.6" filter="url(#filter2_f_0_638)">
+<circle cx="249" cy="249" r="249" transform="matrix(-1 0 0 1 382 -97)" fill="#CDF8F9"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_f_0_638" x="195" y="-31" width="540" height="540" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="60" result="effect1_foregroundBlur_0_638"/>
+</filter>
+<filter id="filter1_f_0_638" x="-65" y="269" width="487" height="487" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="60" result="effect1_foregroundBlur_0_638"/>
+</filter>
+<filter id="filter2_f_0_638" x="-236" y="-217" width="738" height="738" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="60" result="effect1_foregroundBlur_0_638"/>
+</filter>
+<clipPath id="clip0_0_638">
+<rect width="1280" height="600" fill="white"/>
+</clipPath>
+</defs>
+</svg>
