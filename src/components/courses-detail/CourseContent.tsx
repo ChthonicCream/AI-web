@@ -1,15 +1,31 @@
-import React from "react";
-import { ArrowRight2 } from "iconsax-react";
+import React, { useMemo, useState } from "react";
+import {
+  ArrowDown2,
+  ArrowRight2,
+  ArrowUp2,
+  Book1,
+  Code1,
+  DocumentText,
+  VideoPlay,
+} from "iconsax-react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/slices/auth.slice";
 import toast from "react-hot-toast";
 
+interface LessonItem {
+  id: string;
+  title?: string;
+  order?: number;
+  type?: string;
+  duration?: number;
+  isPreviewable?: boolean;
+}
+
 interface Module {
   title: string;
   id: string;
-  lessons?: {
-    id: string;
-  }[];
+  order?: number;
+  lessons?: LessonItem[];
 }
 
 interface CourseContentProps {
@@ -20,59 +36,201 @@ interface CourseContentProps {
   enrolled: boolean;
 }
 
+function formatDurationMinutes(seconds?: number): string {
+  if (!seconds || seconds <= 0) return "—";
+  const mins = Math.ceil(seconds / 60);
+  if (mins >= 60) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return m > 0 ? `${h}g ${m}p` : `${h}g`;
+  }
+  return `${mins} phút`;
+}
+
+function getLessonIcon(type?: string) {
+  switch (type) {
+    case "VIDEO":
+      return <VideoPlay size={18} color="#19BFCE" />;
+    case "QUIZ":
+      return <Book1 size={18} color="#6D5DF6" />;
+    case "PRACTICE":
+      return <Code1 size={18} color="#FF9820" />;
+    default:
+      return <DocumentText size={18} color="#637381" />;
+  }
+}
+
 export const CourseContent: React.FC<CourseContentProps> = ({
   moduleData,
   slug,
   enrolled,
 }) => {
   const router = useRouter();
-  const user = useAuthStore.getState().user;
+  const user = useAuthStore((state) => state.user);
+
+  const sortedModules = useMemo(() => {
+    if (!moduleData?.data) return [];
+    return [...moduleData.data].sort((a, b) => {
+      if (typeof a.order === "number" && typeof b.order === "number") {
+        return a.order - b.order;
+      }
+      return (a.title || "").localeCompare(b.title || "", undefined, {
+        sensitivity: "base",
+      });
+    });
+  }, [moduleData]);
+
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+
+  const isExpanded = (moduleId: string, index: number) => {
+    if (moduleId in expandedIds) return expandedIds[moduleId];
+    return index === 0;
+  };
+
+  const toggleModule = (moduleId: string, index: number) => {
+    setExpandedIds((prev) => ({
+      ...prev,
+      [moduleId]: !(moduleId in prev ? prev[moduleId] : index === 0),
+    }));
+  };
+
+  const toggleAll = (expand: boolean) => {
+    const next: Record<string, boolean> = {};
+    sortedModules.forEach((m) => {
+      next[m.id] = expand;
+    });
+    setExpandedIds(next);
+  };
+
+  const allExpanded =
+    sortedModules.length > 0 &&
+    sortedModules.every((m, idx) => isExpanded(m.id, idx));
+
+  const totalLessons = sortedModules.reduce(
+    (sum, mod) => sum + (mod.lessons?.length ?? 0),
+    0,
+  );
+
+  const openLesson = (moduleId: string, lesson?: LessonItem) => {
+    const lessonId = lesson?.id;
+    if (!lessonId) {
+      toast.error("Chương này chưa có bài học!");
+      return;
+    }
+    if (!user) {
+      router.push("/login");
+      return;
+    }
+    if (enrolled || lesson?.isPreviewable) {
+      router.push(`/lesson?course=${slug}&module=${moduleId}&lesson=${lessonId}`);
+    } else {
+      toast.error("Vui lòng mua khoá học để tiếp tục!");
+    }
+  };
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow border border-gray-100 mb-8">
-      <h3 className="text-xl font-bold mb-6">Nội dung khóa học</h3>
-      <div className="space-y-2">
-        {moduleData?.data && moduleData.data?.length > 0 ? (
-          moduleData.data
-            ?.sort((a, b) =>
-              a?.title?.localeCompare(b?.title, undefined, {
-                sensitivity: "base",
-              }),
-            )
-            .map((item) => (
+    <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100 mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-6">
+        <div>
+          <h3 className="text-xl font-bold text-[#212B36]">Nội dung khóa học</h3>
+          {sortedModules.length > 0 && (
+            <p className="text-sm text-gray-500 mt-1">
+              {sortedModules.length} chương · {totalLessons} bài học
+            </p>
+          )}
+        </div>
+        {sortedModules.length > 1 && (
+          <button
+            type="button"
+            onClick={() => toggleAll(!allExpanded)}
+            className="text-sm font-semibold text-primary-main hover:underline self-start sm:self-auto cursor-pointer"
+          >
+            {allExpanded ? "Thu gọn tất cả" : "Mở rộng tất cả"}
+          </button>
+        )}
+      </div>
+
+      <div className="space-y-3">
+        {sortedModules.length > 0 ? (
+          sortedModules.map((item, modIdx) => {
+            const lessons = [...(item.lessons || [])].sort(
+              (a, b) => (a.order ?? 0) - (b.order ?? 0),
+            );
+            const moduleDurationSec = lessons.reduce(
+              (acc, l) => acc + (l.duration || 0),
+              0,
+            );
+            const open = isExpanded(item.id, modIdx);
+
+            return (
               <div
-                role="presentation"
-                className="p-4 rounded-lg bg-gray-50 cursor-pointer"
                 key={item.id}
-                onClick={() => {
-                  if (user) {
-                    if (enrolled) {
-                      router.push(
-                        `/lesson?course=${slug}&module=${item.id}&lesson=${item?.lessons?.[0]?.id}`,
-                      );
-                    } else {
-                      toast.error("Vui lòng mua khoá học để tiếp tục!");
-                    }
-                  } else {
-                    router.push("/login");
-                  }
-                }}
+                className="rounded-xl border border-gray-200 overflow-hidden bg-white"
               >
-                <div className="flex justify-between items-center">
-                  <div className="flex items-center gap-2">
-                    <h4 className="font-semibold">{item.title}</h4>
-                    {/*<div className="bg-[#919EAB29] p-1 rounded">*/}
-                    {/*  <span className="text-sm text-gray-500 font-semibold">*/}
-                    {/*    1 giờ 12 phút*/}
-                    {/*  </span>*/}
-                    {/*</div>*/}
+                <button
+                  type="button"
+                  onClick={() => toggleModule(item.id, modIdx)}
+                  className="w-full px-4 py-3.5 bg-[#F8FAFC] hover:bg-gray-100 flex items-center justify-between gap-3 text-left cursor-pointer transition-colors"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {open ? (
+                      <ArrowUp2 size={18} color="#212B36" />
+                    ) : (
+                      <ArrowDown2 size={18} color="#212B36" />
+                    )}
+                    <h4 className="font-semibold text-[#212B36] truncate">
+                      {item.title}
+                    </h4>
                   </div>
-                  <ArrowRight2 size="24" color="black" />
-                </div>
+                  <span className="text-xs text-gray-500 shrink-0">
+                    {lessons.length} bài học
+                    {moduleDurationSec > 0
+                      ? ` · ${formatDurationMinutes(moduleDurationSec)}`
+                      : ""}
+                  </span>
+                </button>
+
+                {open && (
+                  <div className="divide-y divide-gray-100">
+                    {lessons.length > 0 ? (
+                      lessons.map((lesson, lIdx) => (
+                        <button
+                          key={lesson.id}
+                          type="button"
+                          onClick={() => openLesson(item.id, lesson)}
+                          className="w-full px-4 py-3 flex items-center justify-between gap-3 hover:bg-cyan-50/40 text-left cursor-pointer transition-colors"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            {getLessonIcon(lesson.type)}
+                            <span className="text-sm font-medium text-[#212B36] truncate">
+                              {lIdx + 1}. {lesson.title || "Bài học"}
+                            </span>
+                            {lesson.isPreviewable && (
+                              <span className="rounded-full bg-cyan-50 border border-cyan-200 px-2 py-0.5 text-[11px] font-semibold text-primary-main shrink-0">
+                                Học thử
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0 text-xs text-gray-500">
+                            <span>{formatDurationMinutes(lesson.duration)}</span>
+                            <ArrowRight2 size={16} color="#637381" />
+                          </div>
+                        </button>
+                      ))
+                    ) : (
+                      <div className="px-4 py-3 text-xs text-gray-400">
+                        Chưa có bài học trong chương này.
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
-            ))
+            );
+          })
         ) : (
-          <div>Hiện chưa có bài học nào!</div>
+          <div className="text-sm text-gray-500 py-4 text-center">
+            Hiện chưa có bài học nào!
+          </div>
         )}
       </div>
     </div>

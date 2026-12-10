@@ -1,12 +1,13 @@
 import React from "react";
 import IconBook from "../../../../public/icons/IconBook";
 import IconUser from "../../../../public/icons/IconUser";
-import { Edit } from "iconsax-react";
+import { Edit, Trash } from "iconsax-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/slices/auth.slice";
 
 interface CourseCardProps {
+  courseId?: string;
   badge?: string;
   title: string;
   imageUrl: string;
@@ -20,9 +21,11 @@ interface CourseCardProps {
   gridNUmber?: number;
   slug?: string;
   isFree?: boolean;
+  onDelete?: (id: string, title: string) => void;
 }
 
 function CourseCard({
+  courseId,
   badge,
   title,
   slug,
@@ -34,8 +37,9 @@ function CourseCard({
   studentCount,
   currentPrice,
   originalPrice,
-                      isFree,
+  isFree,
   gridNUmber = 3,
+  onDelete,
 }: CourseCardProps) {
   const router = useRouter();
   const user = useAuthStore();
@@ -129,13 +133,30 @@ function CourseCard({
         )}
 
         {user?.user?.type === "instructor" && (
-          <Button
-            onClick={(event) => onNavigateEditCourse(event)}
-            className="mt-4 hover:bg-secondary/24 cursor-pointer flex items-center w-fit  min-w-6 h-6 gap-2 bg-secondary/16 rounded-lg px-2"
-          >
-            <Edit size={16} color="#637381" />
-            <span className="text-secondary text-sm font-bold">Chỉnh sửa</span>
-          </Button>
+          <div className="mt-4 flex items-center gap-2">
+            <Button
+              type="button"
+              onClick={(event) => onNavigateEditCourse(event)}
+              className="hover:bg-secondary/24 cursor-pointer flex items-center w-fit min-w-6 h-7 gap-1.5 bg-secondary/16 rounded-lg px-2.5"
+            >
+              <Edit size={16} color="#637381" />
+              <span className="text-secondary text-sm font-bold">Chỉnh sửa</span>
+            </Button>
+            {courseId && onDelete && (
+              <Button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  event.preventDefault();
+                  onDelete(courseId, title);
+                }}
+                className="hover:bg-red-100 cursor-pointer flex items-center w-fit min-w-6 h-7 gap-1.5 bg-red-50 rounded-lg px-2.5"
+              >
+                <Trash size={16} color="#F44336" />
+                <span className="text-[#F44336] text-sm font-bold">Xóa</span>
+              </Button>
+            )}
+          </div>
         )}
       </div>
     </div>

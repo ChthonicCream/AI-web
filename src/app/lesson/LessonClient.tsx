@@ -55,15 +55,23 @@ export function LessonClient() {
 
   const searchParams = useSearchParams();
   const slug = searchParams.get("course");
-  const moduleId = searchParams.get("module");
-  const lessonId = searchParams.get("lesson");
+  const paramModuleId = searchParams.get("module");
+  const paramLessonId = searchParams.get("lesson");
+
+  const [activeModuleId, setActiveModuleId] = useState<string>(paramModuleId || "");
+  const [activeLessonId, setActiveLessonId] = useState<string>(paramLessonId || "");
+
+  useEffect(() => {
+    if (paramModuleId) setActiveModuleId(paramModuleId);
+    if (paramLessonId) setActiveLessonId(paramLessonId);
+  }, [paramModuleId, paramLessonId]);
 
   const { data: courseDetail } = useCourseBySlug(slug as string);
   const { data: moduleData } = useModuleForUser(courseDetail?.id || "");
   const { data: initValue } = useGetLessonById(
     courseDetail?.id as string,
-    moduleId as string,
-    lessonId as string,
+    activeModuleId,
+    activeLessonId,
   );
 
   const [sections, setSections] = useState<SidebarSection[]>([]);
@@ -144,7 +152,7 @@ export function LessonClient() {
           return {
             id: module.id,
             title: module.title,
-            expanded: module.id === moduleId, // Expand section if it matches URL moduleId
+            expanded: module.id === paramModuleId, // Expand section if it matches URL moduleId
             lessons: publishedLessons,
             progress: `0/${publishedLessons.length}`,
           };
@@ -157,17 +165,17 @@ export function LessonClient() {
       if (allLessonsData.length > 0) {
         let lessonToSelect = null;
 
-        if (lessonId) {
+        if (paramLessonId) {
           // Find lesson by lessonId
           lessonToSelect = allLessonsData.find(
-            (lesson: ExtendedLesson) => lesson.id === lessonId,
+            (lesson: ExtendedLesson) => lesson.id === paramLessonId,
           );
         }
 
-        if (!lessonToSelect && moduleId) {
+        if (!lessonToSelect && paramModuleId) {
           // Find first lesson in the specified module
           lessonToSelect = allLessonsData.find(
-            (lesson: ExtendedLesson) => lesson.moduleId === moduleId,
+            (lesson: ExtendedLesson) => lesson.moduleId === paramModuleId,
           );
         }
 
@@ -178,6 +186,8 @@ export function LessonClient() {
 
         if (lessonToSelect) {
           setCurrentLesson(lessonToSelect);
+          setActiveModuleId(lessonToSelect.moduleId);
+          setActiveLessonId(lessonToSelect.id);
           // Update sections to mark the selected lesson as active
           setSections((prevSections) =>
             prevSections.map((section) => ({
@@ -191,7 +201,7 @@ export function LessonClient() {
         }
       }
     }
-  }, [moduleData, moduleId, lessonId]);
+  }, [moduleData, paramModuleId, paramLessonId]);
 
   // Handle responsive sidebar visibility
   useEffect(() => {
@@ -241,8 +251,10 @@ export function LessonClient() {
     // Set the updated sections
     setSections(newSections);
 
-    // Update current lesson
+    // Update current lesson & active IDs so useGetLessonById refetches the selected lesson
     setCurrentLesson(extendedLesson);
+    setActiveModuleId(extendedLesson.moduleId);
+    setActiveLessonId(extendedLesson.id);
 
     // Hide sidebar on mobile after selecting a lesson
     if (isMobileView) {
@@ -269,8 +281,8 @@ export function LessonClient() {
       case "video":
         return (
           <VideoPlayer
-            src={initValue?.videoUrl || "/videos/lesson.mp4"}
-            poster="/images/lesson-thumbnail.jpg"
+            src={initValue?.videoUrl || ""}
+            poster={courseDetail?.thumbnail}
           />
         );
       case "doc":
@@ -379,7 +391,7 @@ export function LessonClient() {
               <ContentTab
                 courseTitle={courseDetail?.title}
                 currentLesson={courseDetail}
-                lessonId={lessonId as string}
+                lessonId={activeLessonId}
                 courseId={courseDetail?.id}
                 dataLesson={initValue}
               />

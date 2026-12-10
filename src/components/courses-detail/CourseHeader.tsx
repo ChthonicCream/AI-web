@@ -2,7 +2,7 @@ import React from "react";
 import IconClock from "../../../public/icons/IconClock";
 import IconPrize from "../../../public/icons/IconPrize";
 import IconUser from "../../../public/icons/IconUser";
-import he from "he";
+import { RichContent } from "@/components/ui/rich-content";
 
 interface CourseHeaderProps {
   courseDetail: {
@@ -30,13 +30,11 @@ export const CourseHeader: React.FC<CourseHeaderProps> = ({ courseDetail, review
         <div className="text-4xl font-bold text-[#212B36] mb-4 md:w-[50%] w-full">
           {courseDetail.title}
         </div>
-        <p className="text-gray-600 mb-2 md:w-[60%] w-full">
+        <div className="text-gray-600 mb-2 md:w-[60%] w-full">
           {courseDetail.shortDescription && (
-            <div
-              dangerouslySetInnerHTML={{ __html: he.decode(courseDetail.shortDescription) }}
-            />
+            <RichContent html={courseDetail.shortDescription} />
           )}
-        </p>
+        </div>
         <div className="my-4 flex flex-wrap items-center gap-4">
           <div className="mt-2 w-max flex items-center gap-2 md:mt-0 font-light text-primary-main border bg-[#D14EA81F] border-white px-4 py-2 rounded-full">
             <IconPrize /> {courseDetail.label || "Bestseller"}

@@ -37,9 +37,19 @@ function PurchaseApprovePage() {
 
   console.log("paginatedData----", data?.length, paginatedData);
 
-  const handleAccept = (orderID: string) => {
-    console.log("handleAccept", orderID);
-    apprevedCart.mutate(orderID);
+  const handleAccept = (order: any) => {
+    const courseTitles = Array.isArray(order?.items)
+      ? order.items
+          .map((item: any) => item?.product?.title)
+          .filter((t: unknown): t is string => typeof t === "string" && Boolean(t))
+      : [];
+    const buyerEmail = order?.user?.email || order?.customerEmail;
+    apprevedCart.mutate({
+      orderId: order.id,
+      buyerEmail,
+      courseTitles,
+      amount: order?.payment?.amount,
+    });
   };
 
   const handleReject = (orderID: string) => {
@@ -81,7 +91,13 @@ function PurchaseApprovePage() {
 
   return (
     <div className="bg-white shadow h-max p-6 rounded-2xl">
-      <h2 className="text-2xl font-semibold mb-6">Phê duyệt đơn hàng</h2>
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-6">
+        <h2 className="text-2xl font-semibold">Phê duyệt đơn hàng</h2>
+        <div className="rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2 text-xs text-cyan-800">
+          Webhook tự động (SePay / Casso / PayOS) đang bật tại{" "}
+          <span className="font-mono font-semibold">/api/webhooks/payment</span>.
+        </div>
+      </div>
 
       {(isLoading || apprevedCart.isPending || rejectOrder.isPending) && (
         <div className="flex items-center justify-center py-10">
@@ -158,7 +174,7 @@ function PurchaseApprovePage() {
                     <div className="py-6 px-2 text-center flex items-center gap-4 justify-center">
                       <div
                         className="cursor-pointer"
-                        onClick={() => handleAccept(order.id)}
+                        onClick={() => handleAccept(order)}
                       >
                         <TickCircle size="32" color="#2F57EF" />
                       </div>

@@ -22,12 +22,17 @@ export const useGetOrdersTeacher = (enabled: boolean = true) => {
 };
 
 // 1. Hook lấy chi tiết order theo ID
-export const useGetOrderById = (orderId: string, enabled: boolean = true) => {
+export const useGetOrderById = (
+  orderId: string,
+  enabled: boolean = true,
+  options?: { refetchInterval?: number | false | ((query: any) => number | false) },
+) => {
   return useQuery({
     queryKey: ["order", orderId],
     queryFn: () => orderAPI.getOrderById(orderId),
     staleTime: 5 * 60 * 1000, // 5 phút
     enabled: enabled && !!orderId,
+    refetchInterval: options?.refetchInterval ?? false,
   });
 };
 
@@ -46,16 +51,50 @@ export const useCreateOrder = () => {
   });
 };
 
+export interface ApproveOrderInput {
+  orderId: string;
+  buyerEmail?: string;
+  courseTitles?: string[];
+  amount?: number;
+}
+
 export const useApprovedOrder = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (orderId: string) => orderAPI.approvedOrder(orderId),
+    mutationFn: async (input: string | ApproveOrderInput) => {
+      const payload =
+        typeof input === "string" ? { orderId: input } : input;
+      const res = await orderAPI.approvedOrder(payload.orderId);
+
+      if (payload.buyerEmail) {
+        try {
+          await fetch("/api/notifications/email", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              type: "payment_approved",
+              recipients: [payload.buyerEmail],
+              subject: `[AI Study Hub] Đơn hàng #${payload.orderId.slice(0, 8).toUpperCase()} đã được phê duyệt`,
+              message:
+                "Thanh toán của bạn đã được xác nhận. Bạn có thể bắt đầu học ngay trên AI Study Hub.",
+              orderId: payload.orderId,
+              amount: payload.amount,
+              courseTitles: payload.courseTitles,
+            }),
+          });
+        } catch {
+          // Best-effort email notification
+        }
+      }
+
+      return res;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["orders-teacher"] });
-      toast.success("Duyệt hàng thành công!");
+      toast.success("Duyệt đơn hàng thành công!");
     },
     onError: (error) => {
-      console.error("Error creating order:", error);
+      console.error("Error approving order:", error);
       toast.error("Có lỗi xảy ra khi duyệt đơn hàng!");
     },
   });

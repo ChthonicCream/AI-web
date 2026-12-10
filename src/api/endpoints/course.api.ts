@@ -166,6 +166,22 @@ export const courseAPI = {
     return data;
   },
 
+  deleteCourse: async (
+    id: string,
+  ): Promise<{ deleted: boolean; archivedFallback: boolean; data: any }> => {
+    try {
+      const { data } = await api.delete(`/cms/courses/${id}`);
+      return { deleted: true, archivedFallback: false, data };
+    } catch (error: any) {
+      const status = error?.response?.status;
+      if (status === 404 || status === 405) {
+        const { data } = await api.post(`/cms/courses/${id}/archive`);
+        return { deleted: false, archivedFallback: true, data };
+      }
+      throw error;
+    }
+  },
+
   getModules: async (courseId: string): Promise<any> => {
     const { data } = await api.get(`/cms/courses/${courseId}/modules`);
     return data;

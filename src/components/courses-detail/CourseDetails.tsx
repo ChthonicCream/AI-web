@@ -1,5 +1,5 @@
 import React from "react";
-import he from "he";
+import { RichContent } from "@/components/ui/rich-content";
 
 interface CourseDetailsProps {
   courseDetail: {
@@ -13,41 +13,43 @@ export const CourseDetails: React.FC<CourseDetailsProps> = ({
   courseDetail,
 }) => {
   return (
-    <>
-      {/* Requirements Section */}
-      <div className="bg-white p-6 rounded-lg border shadow border-gray-100 mb-8">
-        <h3 className="text-xl font-bold mb-6">Yêu cầu</h3>
-        <div className="space-y-2">
-          <div>
-            {courseDetail?.requirements && (
-              <div
-                dangerouslySetInnerHTML={{ __html: he.decode(courseDetail.requirements) }}
-              />
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Description Section */}
-      <div className="bg-white p-6 rounded-lg border shadow border-gray-100 mb-8">
-        <h3 className="text-xl font-bold mb-6">Mô tả</h3>
-        <div className={`space-y-4`}>
-          {courseDetail?.description && (
-            <div
-              dangerouslySetInnerHTML={{ __html: he.decode(courseDetail.description) }}
-            />
-          )}
-        </div>
-      </div>
-
-      <div className="bg-white p-6 rounded-lg border shadow border-gray-100 mb-8">
-        <h4 className="text-xl font-bold mb-6">Kết quả học tập:</h4>
-        {courseDetail?.learningOutcomes && (
-          <div
-            dangerouslySetInnerHTML={{ __html: he.decode(courseDetail.learningOutcomes) }}
-          />
+    <div className="space-y-6 mb-8">
+      <div className="bg-white p-6 md:p-8 rounded-2xl border border-gray-100 shadow-sm">
+        <h3 className="text-xl font-bold text-[#212B36] mb-4 pb-3 border-b border-gray-100">
+          Yêu cầu đầu vào
+        </h3>
+        {courseDetail?.requirements ? (
+          <RichContent html={courseDetail.requirements} />
+        ) : (
+          <p className="text-sm text-gray-500">
+            Không yêu cầu kiến thức nền tảng phức tạp.
+          </p>
         )}
       </div>
-    </>
+
+      <div className="bg-white p-6 md:p-8 rounded-2xl border border-gray-100 shadow-sm">
+        <h3 className="text-xl font-bold text-[#212B36] mb-4 pb-3 border-b border-gray-100">
+          Mô tả chi tiết khóa học
+        </h3>
+        {courseDetail?.description ? (
+          <RichContent html={courseDetail.description} />
+        ) : (
+          <p className="text-sm text-gray-500">Đang cập nhật mô tả khóa học.</p>
+        )}
+      </div>
+
+      <div className="bg-white p-6 md:p-8 rounded-2xl border border-gray-100 shadow-sm">
+        <h4 className="text-xl font-bold text-[#212B36] mb-4 pb-3 border-b border-gray-100">
+          Kết quả đạt được sau khóa học
+        </h4>
+        {courseDetail?.learningOutcomes ? (
+          <RichContent html={courseDetail.learningOutcomes} />
+        ) : (
+          <p className="text-sm text-gray-500">
+            Nắm vững kiến thức nền tảng và hoàn thành dự án thực hành cuối khóa.
+          </p>
+        )}
+      </div>
+    </div>
   );
 };
