@@ -2,6 +2,9 @@
   "name": "elearning-frontend",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
@@ -37,7 +40,7 @@
     "antd": "^5.26.0",
     "axios": "^1.9.0",
     "class-variance-authority": "^0.7.1",
-    "ckeditor5": "^49.0.0",
+    "ckeditor5": "44.3.0",
     "clsx": "^2.1.1",
     "embla-carousel-react": "^8.6.0",
     "framer-motion": "^12.12.1",
