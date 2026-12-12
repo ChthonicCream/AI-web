@@ -20,7 +20,7 @@ import { useAuthContext } from "@/context/AuthProvider";
 export const MenuMobile = () => {
   const router = useRouter();
   const pathname = usePathname();
-  const { isAuthenticated, signOut } = useAuthContext();
+  const { user, isAuthenticated, signOut } = useAuthContext();
   const [isExploreOpen, setIsExploreOpen] = React.useState(false);
   const [open, setOpen] = useState(false);
 
@@ -229,10 +229,10 @@ export const MenuMobile = () => {
                 />
                 <div className="flex flex-col flex-1 items-start">
                   <span className="leading-[22px] text-primary-contrastText font-semibold text-sm">
-                    Chris Hemsworth
+                    {user?.fullName || user?.name || "Học viên"}
                   </span>
                   <span className="text-secondary text-xs leading-[18px]">
-                    demo@americanstudy.cc
+                    {user?.email || ""}
                   </span>
                 </div>
                 <div>

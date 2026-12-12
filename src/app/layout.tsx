@@ -31,13 +31,8 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  if (typeof window !== "undefined") {
-    return;
-  }
-
-
   return (
-    <html className={`${publicSans.variable} ${spaceGrotesk.variable}`}>
+    <html lang="vi" className={`${publicSans.variable} ${spaceGrotesk.variable}`}>
       <body className="flex flex-col min-h-screen font-sans">
         <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ""}>
           <QueryProvider>

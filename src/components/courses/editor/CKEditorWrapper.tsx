@@ -1,7 +1,11 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/text-area";
-import React, { useEffect, useRef, useState } from "react";
-import './index.css'
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import type { CKEditor as CKEditorType, EditorErrorDetails } from "@ckeditor/ckeditor5-react";
+import type { ClassicEditor as ClassicEditorType, EventInfo } from "ckeditor5";
+import "./index.css";
 import ThisCustomUploadAdapterPlugin from "@/components/courses/editor/UploadImageAdaptor";
 
 interface CKEditorWrapperProps {
@@ -11,26 +15,9 @@ interface CKEditorWrapperProps {
   disabled?: boolean;
 }
 
-// Type definitions for CKEditor
-interface ErrorDetails {
-  phase: string;
-  willEditorRestart: boolean;
-}
-
-interface CKEditorProps {
-  editor: any;
-  data: string;
-  config: {
-    licenseKey: string;
-    toolbar: string[];
-    placeholder: string;
-  };
-  onReady?: (editor: any) => void;
-  onChange?: (event: any, editor: { getData: () => string }) => void;
-  onError?: (error: Error, details: ErrorDetails) => void;
-}
-
-type CKEditorComponent = React.ComponentType<CKEditorProps>;
+type CKEditorComponent = React.ComponentType<
+  React.ComponentProps<typeof CKEditorType<ClassicEditorType>>
+>;
 
 const CKEditorWrapper: React.FC<CKEditorWrapperProps> = ({
   value,
@@ -41,77 +28,69 @@ const CKEditorWrapper: React.FC<CKEditorWrapperProps> = ({
   const [isLoaded, setIsLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isClient, setIsClient] = useState(false);
-  const editorRef = useRef<any>(null);
-  const CKEditorRef = useRef<any | null>(null);
-  const ClassicEditorRef = useRef<any>(null);
-
-  console.log("CKEditorWrapper disabled ", disabled);
+  const editorRef = useRef<ClassicEditorType | null>(null);
+  const CKEditorRef = useRef<CKEditorComponent | null>(null);
+  const ClassicEditorRef = useRef<typeof ClassicEditorType | null>(null);
+  const pluginsRef = useRef<any[]>([]);
 
   useEffect(() => {
     setIsClient(true);
+  }, []);
+
+  const loadCKEditor = useCallback(async (isCancelled: () => boolean) => {
+    try {
+      const [ckeditorReact, ckeditor5] = await Promise.all([
+        import("@ckeditor/ckeditor5-react"),
+        import("ckeditor5"),
+      ]);
+
+      if (isCancelled()) return;
+
+      CKEditorRef.current =
+        ckeditorReact.CKEditor as unknown as CKEditorComponent;
+      ClassicEditorRef.current = ckeditor5.ClassicEditor;
+      pluginsRef.current = [
+        ckeditor5.Essentials,
+        ckeditor5.Paragraph,
+        ckeditor5.Bold,
+        ckeditor5.Italic,
+        ckeditor5.Heading,
+        ckeditor5.Link,
+        ckeditor5.BlockQuote,
+        ckeditor5.CodeBlock,
+        ckeditor5.Image,
+        ckeditor5.ImageToolbar,
+        ckeditor5.ImageUpload,
+        ckeditor5.ImageInsert,
+        ckeditor5.List,
+        ckeditor5.Undo,
+      ];
+
+      setIsLoaded(true);
+      setError(null);
+    } catch (err) {
+      console.error("Failed to load CKEditor:", err);
+      if (!isCancelled()) {
+        setError("Không thể tải trình soạn thảo");
+      }
+    }
   }, []);
 
   useEffect(() => {
     if (!isClient) return;
 
     let isMounted = true;
-
-    const loadCKEditor = async () => {
-      try {
-        console.log("Loading CKEditor...");
-
-        // Dynamic imports
-        const [ckeditorReact, classicEditor] = await Promise.all([
-          import("@ckeditor/ckeditor5-react"),
-          import("@ckeditor/ckeditor5-build-classic"),
-        ]);
-
-        if (!isMounted) return;
-
-        CKEditorRef.current =
-          ckeditorReact.CKEditor as unknown as CKEditorComponent;
-        ClassicEditorRef.current = classicEditor.default;
-
-        setIsLoaded(true);
-        setError(null);
-      } catch (err) {
-        console.error("Failed to load CKEditor:", err);
-        if (isMounted) {
-          setError("Không thể tải trình soạn thảo");
-        }
-      }
-    };
-
-    loadCKEditor();
+    loadCKEditor(() => !isMounted);
 
     return () => {
       isMounted = false;
     };
-  }, [isClient]);
+  }, [isClient, loadCKEditor]);
 
   const handleRetry = () => {
     setError(null);
     setIsLoaded(false);
-
-    const retryLoad = async () => {
-      try {
-        const [ckeditorReact, classicEditor] = await Promise.all([
-          import("@ckeditor/ckeditor5-react"),
-          import("@ckeditor/ckeditor5-build-classic"),
-        ]);
-
-        CKEditorRef.current =
-          ckeditorReact.CKEditor as unknown as CKEditorComponent;
-        ClassicEditorRef.current = classicEditor.default;
-        setIsLoaded(true);
-        setError(null);
-      } catch (err) {
-        console.error("Retry failed:", err);
-        setError("Vẫn không thể tải trình soạn thảo");
-      }
-    };
-
-    retryLoad();
+    loadCKEditor(() => false);
   };
 
   if (!isClient) {
@@ -173,32 +152,29 @@ const CKEditorWrapper: React.FC<CKEditorWrapperProps> = ({
       <CKEditor
         editor={ClassicEditor}
         data={value}
+        disabled={disabled}
         config={{
           licenseKey: "GPL",
-          toolbar: [
-            "heading",
-            "|",
-            "insertImage",
-            "codeBlock",
-            "|",
-            "bold",
-            "italic",
-            "link",
-            // "bulletedList",
-            // "numberedList",
-            // "|",
-            // "outdent",
-            // "indent",
-            // "|",
-            "blockQuote",
-            "undo",
-            "redo",
-          ],
-          link: {
-            // Thiết lập hành vi cho link
-            addTargetToExternalLinks: true, // target="_blank" + rel="noopener noreferrer"
+          plugins: pluginsRef.current,
+          toolbar: {
+            items: [
+              "heading",
+              "|",
+              "insertImage",
+              "codeBlock",
+              "|",
+              "bold",
+              "italic",
+              "link",
+              "blockQuote",
+              "undo",
+              "redo",
+            ],
+            shouldNotGroupWhenFull: true,
           },
-          shouldNotGroupWhenFull: true,
+          link: {
+            addTargetToExternalLinks: true,
+          },
           codeBlock: {
             languages: [
               { language: "plaintext", label: "Plain text" },
@@ -209,28 +185,22 @@ const CKEditorWrapper: React.FC<CKEditorWrapperProps> = ({
               { language: "cpp", label: "C++" },
             ],
           },
-          placeholder: placeholder,
+          placeholder,
           extraPlugins: [ThisCustomUploadAdapterPlugin],
         }}
-        onReady={(editor: any) => {
-          console.log("Editor is ready!", editor.ui.componentFactory);
-          console.log(
-            "Has codeBlock?",
-            editor.ui.componentFactory.has("codeBlock"),
-          ); // true
+        onReady={(editor: ClassicEditorType) => {
           editorRef.current = editor;
         }}
-        onChange={(event: any, editor: { getData: () => string }) => {
+        onChange={(_event: EventInfo, editor: ClassicEditorType) => {
           try {
-            const data = editor.getData();
-            onChange(data);
+            onChange(editor.getData());
           } catch (err) {
             console.error("Error getting editor data:", err);
           }
         }}
-        onError={(error: Error, details: ErrorDetails) => {
-          console.error("CKEditor error:", error);
-          if (!details.willEditorRestart) {
+        onError={(err: Error, details: EditorErrorDetails) => {
+          console.error("CKEditor error:", err, details.phase);
+          if (details.phase === "initialization") {
             setError("Có lỗi xảy ra với trình soạn thảo");
           }
         }}

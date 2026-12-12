@@ -144,7 +144,10 @@ export default function StudyCode({
       return;
     }
 
-    const sseUrl = `https://api.nguyenmanh.io.vn/courses/${course?.id}/lessons/practice-submissions/${lessonId}/sse/${submissionId}`;
+    const apiBaseUrl = (
+      process.env.NEXT_PUBLIC_API_URL || "https://ai.traianthai.site"
+    ).replace(/\/$/, "");
+    const sseUrl = `${apiBaseUrl}/courses/${course?.id}/lessons/practice-submissions/${lessonId}/sse/${submissionId}`;
 
     try {
       const response = await fetch(sseUrl, {

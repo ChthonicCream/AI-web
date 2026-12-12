@@ -182,7 +182,7 @@ export default function Step1Form({ onNext, initialData }: Step1FormProps) {
                 <p className="text-xs text-gray-500">
                   Xem trước:{" "}
                   <span className="text-blue-600">
-                    https://kicaacademy.com/{field.value || "khoa-hoc-moi"}
+                    https://ai-web-eight-swart.vercel.app/course/{field.value || "khoa-hoc-moi"}
                   </span>
                 </p>
                 <FormMessage />
