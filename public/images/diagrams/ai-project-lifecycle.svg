@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" width="100%" height="auto" role="img" aria-label="Vòng đời phát triển dự án AI thực tế">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#19BFCE"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <linearGradient id="violetGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6D5DF6"/>
+      <stop offset="100%" stop-color="#8B5CF6"/>
+    </linearGradient>
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#19BFCE"/>
+    </marker>
+    <marker id="arrowViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#6D5DF6"/>
+    </marker>
+  </defs>
+  <rect width="900" height="460" rx="18" fill="url(#bgGrad)"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+    <text x="40" y="48" fill="#F8FAFC" font-size="23" font-weight="700">Vòng đời Dự án AI Thực tế (End-to-End AI Lifecycle)</text>
+    <text x="40" y="74" fill="#94A3B8" font-size="14">Từ xác định bài toán kinh doanh đến kiểm thử, triển khai và giám sát sau phát hành</text>
+    <line x1="40" y1="90" x2="860" y2="90" stroke="#334155" stroke-width="1"/>    <rect x="40" y="150" width="150" height="150" rx="14" fill="#0F172A" stroke="#19BFCE" stroke-width="2"/>
+    <rect x="54" y="164" width="64" height="22" rx="11" fill="#19BFCE" fill-opacity="0.18"/>
+    <text x="86" y="179" text-anchor="middle" fill="#19BFCE" font-size="11" font-weight="700">GIAI ĐOẠN 1</text>
+    <text x="54" y="210" fill="#F8FAFC" font-size="16" font-weight="700">Bài toán</text>
+    <text x="54" y="234" fill="#CBD5E1" font-size="12.5">Mục tiêu rõ ràng,</text>
+    <text x="54" y="254" fill="#94A3B8" font-size="12">chỉ số thành công</text><line x1="190" y1="225" x2="212" y2="225" stroke="#19BFCE" stroke-width="2" marker-end="url(#arrowCyan)"/>    <rect x="215" y="150" width="150" height="150" rx="14" fill="#0F172A" stroke="#6D5DF6" stroke-width="2"/>
+    <rect x="229" y="164" width="64" height="22" rx="11" fill="#6D5DF6" fill-opacity="0.18"/>
+    <text x="261" y="179" text-anchor="middle" fill="#6D5DF6" font-size="11" font-weight="700">GIAI ĐOẠN 2</text>
+    <text x="229" y="210" fill="#F8FAFC" font-size="16" font-weight="700">Dữ liệu</text>
+    <text x="229" y="234" fill="#CBD5E1" font-size="12.5">Thu thập, làm sạch,</text>
+    <text x="229" y="254" fill="#94A3B8" font-size="12">kiểm tra thiên lệch</text><line x1="365" y1="225" x2="387" y2="225" stroke="#6D5DF6" stroke-width="2" marker-end="url(#arrowViolet)"/>    <rect x="390" y="150" width="150" height="150" rx="14" fill="#0F172A" stroke="#0EA5E9" stroke-width="2"/>
+    <rect x="404" y="164" width="64" height="22" rx="11" fill="#0EA5E9" fill-opacity="0.18"/>
+    <text x="436" y="179" text-anchor="middle" fill="#0EA5E9" font-size="11" font-weight="700">GIAI ĐOẠN 3</text>
+    <text x="404" y="210" fill="#F8FAFC" font-size="16" font-weight="700">Baseline</text>
+    <text x="404" y="234" fill="#CBD5E1" font-size="12.5">Mô hình đơn giản</text>
+    <text x="404" y="254" fill="#94A3B8" font-size="12">làm mốc so sánh</text><line x1="540" y1="225" x2="562" y2="225" stroke="#19BFCE" stroke-width="2" marker-end="url(#arrowCyan)"/>    <rect x="565" y="150" width="150" height="150" rx="14" fill="#0F172A" stroke="#6D5DF6" stroke-width="2"/>
+    <rect x="579" y="164" width="64" height="22" rx="11" fill="#6D5DF6" fill-opacity="0.18"/>
+    <text x="611" y="179" text-anchor="middle" fill="#6D5DF6" font-size="11" font-weight="700">GIAI ĐOẠN 4</text>
+    <text x="579" y="210" fill="#F8FAFC" font-size="16" font-weight="700">Đánh giá</text>
+    <text x="579" y="234" fill="#CBD5E1" font-size="12.5">Confusion Matrix,</text>
+    <text x="579" y="254" fill="#94A3B8" font-size="12">Precision / Recall</text><line x1="715" y1="225" x2="737" y2="225" stroke="#6D5DF6" stroke-width="2" marker-end="url(#arrowViolet)"/>    <rect x="740" y="150" width="120" height="150" rx="14" fill="#0F172A" stroke="#19BFCE" stroke-width="2"/>
+    <rect x="754" y="164" width="64" height="22" rx="11" fill="#19BFCE" fill-opacity="0.18"/>
+    <text x="786" y="179" text-anchor="middle" fill="#19BFCE" font-size="11" font-weight="700">GIAI ĐOẠN 5</text>
+    <text x="754" y="210" fill="#F8FAFC" font-size="16" font-weight="700">Deploy</text>
+    <text x="754" y="234" fill="#CBD5E1" font-size="12.5">API + UI +</text>
+    <text x="754" y="254" fill="#94A3B8" font-size="12">giám sát drift</text>
+    <rect x="40" y="340" width="820" height="68" rx="12" fill="#1E293B" stroke="#334155"/>
+    <text x="64" y="370" fill="#F8FAFC" font-size="14" font-weight="700">Trách nhiệm AI (Responsible AI):</text>
+    <text x="275" y="370" fill="#CBD5E1" font-size="13.5">Luôn công bố giới hạn mô hình, bảo vệ dữ liệu riêng tư và có cơ chế con người kiểm duyệt.</text>
+    <text x="64" y="393" fill="#94A3B8" font-size="12">AI Study Hub • Lộ trình Thực hành Dự án AI</text>
+
+  </g>
+</svg>

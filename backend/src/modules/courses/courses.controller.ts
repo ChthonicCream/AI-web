@@ -215,6 +215,13 @@ export class CoursesController {
     });
   }
 
+  @UseGuards(JwtAuthGuard)
+  @Delete("cms/courses/:courseId/modules/:moduleId")
+  async deleteModule(@Param("moduleId") moduleId: string) {
+    await this.prisma.module.delete({ where: { id: moduleId } });
+    return { deleted: true };
+  }
+
   // ==================== LESSONS ====================
 
   @Get("courses/:courseId/modules/:moduleId/lessons")
@@ -376,6 +383,13 @@ export class CoursesController {
       where: { id: lessonId },
       data: { status: "ARCHIVED" },
     });
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Delete("cms/courses/:courseId/modules/:moduleId/lessons/:lessonId")
+  async deleteLesson(@Param("lessonId") lessonId: string) {
+    await this.prisma.lesson.delete({ where: { id: lessonId } });
+    return { deleted: true };
   }
 
   // ==================== LESSON NOTES ====================

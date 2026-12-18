@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" width="100%" height="auto" role="img" aria-label="Lộ trình nền tảng lập trình Python">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#19BFCE"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <linearGradient id="violetGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6D5DF6"/>
+      <stop offset="100%" stop-color="#8B5CF6"/>
+    </linearGradient>
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#19BFCE"/>
+    </marker>
+    <marker id="arrowViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#6D5DF6"/>
+    </marker>
+  </defs>
+  <rect width="900" height="460" rx="18" fill="url(#bgGrad)"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+    <text x="40" y="48" fill="#F8FAFC" font-size="23" font-weight="700">Lộ trình Nền tảng Python cho AI</text>
+    <text x="40" y="74" fill="#94A3B8" font-size="14">4 khối kiến thức cốt lõi giúp chuyển từ ý tưởng sang chương trình chạy được</text>
+    <line x1="40" y1="90" x2="860" y2="90" stroke="#334155" stroke-width="1"/>    <rect x="40" y="145" width="185" height="165" rx="14" fill="#0F172A" stroke="#19BFCE" stroke-width="2"/>
+    <rect x="54" y="159" width="64" height="22" rx="11" fill="#19BFCE" fill-opacity="0.18"/>
+    <text x="86" y="174" text-anchor="middle" fill="#19BFCE" font-size="11" font-weight="700">KHỐI 1</text>
+    <text x="54" y="205" fill="#F8FAFC" font-size="16" font-weight="700">Biến &amp; Kiểu</text>
+    <text x="54" y="229" fill="#CBD5E1" font-size="12.5">int, float, str, bool</text>
+    <text x="54" y="249" fill="#94A3B8" font-size="12">list, dict, tuple</text><line x1="225" y1="228" x2="255" y2="228" stroke="#19BFCE" stroke-width="2.5" marker-end="url(#arrowCyan)"/>    <rect x="258" y="145" width="185" height="165" rx="14" fill="#0F172A" stroke="#6D5DF6" stroke-width="2"/>
+    <rect x="272" y="159" width="64" height="22" rx="11" fill="#6D5DF6" fill-opacity="0.18"/>
+    <text x="304" y="174" text-anchor="middle" fill="#6D5DF6" font-size="11" font-weight="700">KHỐI 2</text>
+    <text x="272" y="205" fill="#F8FAFC" font-size="16" font-weight="700">Luồng điều khiển</text>
+    <text x="272" y="229" fill="#CBD5E1" font-size="12.5">if / elif / else</text>
+    <text x="272" y="249" fill="#94A3B8" font-size="12">for, while, break</text><line x1="443" y1="228" x2="473" y2="228" stroke="#6D5DF6" stroke-width="2.5" marker-end="url(#arrowViolet)"/>    <rect x="476" y="145" width="185" height="165" rx="14" fill="#0F172A" stroke="#0EA5E9" stroke-width="2"/>
+    <rect x="490" y="159" width="64" height="22" rx="11" fill="#0EA5E9" fill-opacity="0.18"/>
+    <text x="522" y="174" text-anchor="middle" fill="#0EA5E9" font-size="11" font-weight="700">KHỐI 3</text>
+    <text x="490" y="205" fill="#F8FAFC" font-size="16" font-weight="700">Hàm &amp; Module</text>
+    <text x="490" y="229" fill="#CBD5E1" font-size="12.5">def func(x): return</text>
+    <text x="490" y="249" fill="#94A3B8" font-size="12">import random, math</text><line x1="661" y1="228" x2="691" y2="228" stroke="#19BFCE" stroke-width="2.5" marker-end="url(#arrowCyan)"/>    <rect x="694" y="145" width="166" height="165" rx="14" fill="#0F172A" stroke="#19BFCE" stroke-width="2"/>
+    <rect x="708" y="159" width="64" height="22" rx="11" fill="#19BFCE" fill-opacity="0.18"/>
+    <text x="740" y="174" text-anchor="middle" fill="#19BFCE" font-size="11" font-weight="700">KHỐI 4</text>
+    <text x="708" y="205" fill="#F8FAFC" font-size="16" font-weight="700">Ứng dụng AI</text>
+    <text x="708" y="229" fill="#CBD5E1" font-size="12.5">pandas, scikit-learn</text>
+    <text x="708" y="249" fill="#94A3B8" font-size="12">API &amp; Mini Project</text>
+    <rect x="40" y="346" width="820" height="64" rx="12" fill="#1E293B" stroke="#334155"/>
+    <text x="64" y="375" fill="#F8FAFC" font-size="14" font-weight="700">Mẹo thực hành:</text>
+    <text x="180" y="375" fill="#CBD5E1" font-size="13.5">Chạy từng đoạn code nhỏ trên Google Colab, đọc kỹ thông báo lỗi (Traceback) và tự viết hàm tái sử dụng.</text>
+    <text x="64" y="397" fill="#94A3B8" font-size="12">Tài liệu chuẩn: docs.python.org/3/tutorial</text>
+
+  </g>
+</svg>

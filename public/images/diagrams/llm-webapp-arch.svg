@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 460" width="100%" height="auto" role="img" aria-label="Kiến trúc Web App tích hợp LLM">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#19BFCE"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <linearGradient id="violetGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6D5DF6"/>
+      <stop offset="100%" stop-color="#8B5CF6"/>
+    </linearGradient>
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#19BFCE"/>
+    </marker>
+    <marker id="arrowViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#6D5DF6"/>
+    </marker>
+  </defs>
+  <rect width="900" height="460" rx="18" fill="url(#bgGrad)"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+    <text x="40" y="48" fill="#F8FAFC" font-size="23" font-weight="700">Kiến trúc Web App AI với Next.js &amp; LLM API</text>
+    <text x="40" y="74" fill="#94A3B8" font-size="14">Tách biệt giao diện Streaming, Route Handler bảo mật API Key và lớp truy xuất ngữ cảnh (RAG)</text>
+    <line x1="40" y1="90" x2="860" y2="90" stroke="#334155" stroke-width="1"/>    <rect x="40" y="150" width="230" height="150" rx="14" fill="#0F172A" stroke="#19BFCE" stroke-width="2"/>
+    <rect x="54" y="164" width="64" height="22" rx="11" fill="#19BFCE" fill-opacity="0.18"/>
+    <text x="86" y="179" text-anchor="middle" fill="#19BFCE" font-size="11" font-weight="700">FRONTEND</text>
+    <text x="54" y="210" fill="#F8FAFC" font-size="16" font-weight="700">Next.js App Router</text>
+    <text x="54" y="234" fill="#CBD5E1" font-size="12.5">Chat UI, Markdown/Code,</text>
+    <text x="54" y="254" fill="#94A3B8" font-size="12">Streaming SSE từng token</text><line x1="270" y1="225" x2="326" y2="225" stroke="#19BFCE" stroke-width="2.5" marker-end="url(#arrowCyan)"/>    <rect x="330" y="150" width="240" height="150" rx="14" fill="#0F172A" stroke="#6D5DF6" stroke-width="2"/>
+    <rect x="344" y="164" width="64" height="22" rx="11" fill="#6D5DF6" fill-opacity="0.18"/>
+    <text x="376" y="179" text-anchor="middle" fill="#6D5DF6" font-size="11" font-weight="700">BACKEND API</text>
+    <text x="344" y="210" fill="#F8FAFC" font-size="16" font-weight="700">Route Handler / NestJS</text>
+    <text x="344" y="234" fill="#CBD5E1" font-size="12.5">Xác thực, Rate Limit,</text>
+    <text x="344" y="254" fill="#94A3B8" font-size="12">ẩn API Key ở Server</text><line x1="570" y1="190" x2="626" y2="175" stroke="#6D5DF6" stroke-width="2.5" marker-end="url(#arrowViolet)"/><line x1="570" y1="260" x2="626" y2="285" stroke="#19BFCE" stroke-width="2.5" marker-end="url(#arrowCyan)"/>    <rect x="630" y="120" width="230" height="110" rx="14" fill="#0F172A" stroke="#0EA5E9" stroke-width="2"/>
+    <rect x="644" y="134" width="64" height="22" rx="11" fill="#0EA5E9" fill-opacity="0.18"/>
+    <text x="676" y="149" text-anchor="middle" fill="#0EA5E9" font-size="11" font-weight="700">LLM</text>
+    <text x="644" y="180" fill="#F8FAFC" font-size="16" font-weight="700">Gemini / OpenAI API</text>
+    <text x="644" y="204" fill="#CBD5E1" font-size="12.5">Structured JSON Output</text>
+    <text x="644" y="224" fill="#94A3B8" font-size="12">&amp; Function Calling</text>    <rect x="630" y="250" width="230" height="110" rx="14" fill="#0F172A" stroke="#19BFCE" stroke-width="2"/>
+    <rect x="644" y="264" width="64" height="22" rx="11" fill="#19BFCE" fill-opacity="0.18"/>
+    <text x="676" y="279" text-anchor="middle" fill="#19BFCE" font-size="11" font-weight="700">STORAGE</text>
+    <text x="644" y="310" fill="#F8FAFC" font-size="16" font-weight="700">Postgres + Vector RAG</text>
+    <text x="644" y="334" fill="#CBD5E1" font-size="12.5">Lưu lịch sử hội thoại</text>
+    <text x="644" y="354" fill="#94A3B8" font-size="12">&amp; tài liệu tham chiếu</text>
+    <rect x="40" y="382" width="820" height="44" rx="10" fill="#1E293B" stroke="#334155"/>
+    <text x="450" y="409" text-anchor="middle" fill="#CBD5E1" font-size="13">Bảo mật bắt buộc: Không bao giờ đặt LLM API Key trong biến NEXT_PUBLIC_* ở trình duyệt.</text>
+
+  </g>
+</svg>
