@@ -144,9 +144,7 @@ export default function StudyCode({
       return;
     }
 
-    const apiBaseUrl = (
-      process.env.NEXT_PUBLIC_API_URL || "https://ai.traianthai.site"
-    ).replace(/\/$/, "");
+    const apiBaseUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
     const sseUrl = `${apiBaseUrl}/courses/${course?.id}/lessons/practice-submissions/${lessonId}/sse/${submissionId}`;
 
     try {

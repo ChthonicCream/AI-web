@@ -36,7 +36,13 @@ export const pricingCourseSchema = z.object({
   discountedPrice: z.number().optional(),
   isFree: z.boolean().optional()
 })
-export const fullCourseSchema = step1Schema.merge(infoCourseSchema).merge(settingCourseSchema).merge(videoIntroSchema).merge(pricingCourseSchema)
+export const fullCourseSchema = z.object({
+  ...step1Schema.shape,
+  ...infoCourseSchema.shape,
+  ...settingCourseSchema.shape,
+  ...videoIntroSchema.shape,
+  ...pricingCourseSchema.shape,
+});
 
 export const moduleCourseSchema = z.object({
   title: z.string().min(1, "Tiêu đề module không được để trống"),

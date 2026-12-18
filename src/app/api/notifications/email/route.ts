@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
       {
         ok: false,
         error: "Dữ liệu gửi email không hợp lệ.",
-        details: parsed.error.flatten(),
+        details: z.flattenError(parsed.error),
       },
       { status: 400 },
     );

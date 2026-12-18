@@ -1,0 +1,384 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                     String               @id @default(cuid())
+  email                  String               @unique
+  username               String               @unique
+  passwordHash           String               @default("")
+  type                   String               @default("learner") // learner | instructor | admin
+  fullName               String               @default("")
+  firstName              String               @default("")
+  lastName               String               @default("")
+  skill                  String               @default("")
+  bio                    String               @default("")
+  phoneNumber            String               @default("")
+  avatarUrl              String               @default("")
+  coverPhotoUrl          String               @default("")
+  dateOfBirth            String?
+  educationLevel         String?
+  interests              String?
+  gender                 String               @default("other")
+  expertise              String               @default("")
+  cvUrl                  String               @default("")
+  isVerified             Boolean              @default(false)
+  isEmailVerified        Boolean              @default(false)
+  emailVerificationCode  String?
+  resetPasswordToken     String?
+  status                 String               @default("active")
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+  deletedAt              DateTime?
+
+  courses                Course[]
+  lessonNotes            LessonNote[]
+  reviews                Review[]
+  wishlists              Wishlist[]
+  carts                  Cart[]
+  orders                 Order[]
+  payments               Payment[]
+  enrollments            Enrollment[]
+  quizAttempts           QuizAttempt[]
+  practiceSubmissions    PracticeSubmission[]
+}
+
+model Category {
+  id               String    @id @default(cuid())
+  title            String
+  slug             String    @unique
+  shortDescription String    @default("")
+  order            Int       @default(0)
+  status           String    @default("PUBLISHED")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime?
+
+  courses          Course[]
+}
+
+model Course {
+  id               String       @id @default(cuid())
+  title            String
+  slug             String       @unique
+  shortDescription String       @default("")
+  description      String       @default("")
+  type             String       @default("COURSE")
+  thumbnail        String       @default("")
+  label            String       @default("NEW") // NEW | HOT | BEST_SELLER | FEATURED | NONE
+  status           String       @default("DRAFT") // DRAFT | PUBLISHED | ARCHIVED
+  difficulty       String       @default("ALL") // ALL | BEGINNER | INTERMEDIATE | ADVANCED
+  regularPrice     Int          @default(0)
+  discountedPrice  Int?
+  isFree           Boolean      @default(false)
+  requirements     String       @default("")
+  learningOutcomes String       @default("")
+  previewVideo     String       @default("")
+  previewImg       String       @default("")
+  maxEnrollment    Int          @default(0)
+  tags             Json?
+  isAllowFaq       Boolean      @default(true)
+  isDripContent    Boolean      @default(false)
+  overview         Json?
+  language         String?
+  certification    String?
+  duration         Int          @default(0)
+  ratingAvg        Float        @default(0)
+  ratingCnt        Int          @default(0)
+  enrollmentCnt    Int          @default(0)
+  categoryId       String
+  ownerId          String
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  deletedAt        DateTime?
+
+  category         Category     @relation(fields: [categoryId], references: [id])
+  owner            User         @relation(fields: [ownerId], references: [id])
+  modules          Module[]
+  faqs             Faq[]
+  reviews          Review[]
+  wishlists        Wishlist[]
+  cartItems        CartItem[]
+  orderItems       OrderItem[]
+  enrollments      Enrollment[]
+}
+
+model Module {
+  id               String    @id @default(cuid())
+  courseId         String
+  title            String
+  shortDescription String    @default("")
+  order            Int       @default(0)
+  status           String    @default("PUBLISHED") // DRAFT | PUBLISHED | ARCHIVED
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  course           Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons          Lesson[]
+}
+
+model Lesson {
+  id               String               @id @default(cuid())
+  moduleId         String
+  title            String
+  shortDescription String               @default("")
+  description      String               @default("")
+  order            Int                  @default(0)
+  type             String               @default("VIDEO") // VIDEO | ARTICLE | QUIZ | PRACTICE
+  status           String               @default("PUBLISHED") // DRAFT | PUBLISHED | ARCHIVED
+  duration         Int                  @default(0)
+  isPreviewable    Boolean              @default(false)
+  thumbnail        String?
+  attachment       String?
+  videoUrl         String?
+  htmlContent      String?
+  practiceType     String?
+  language         String?
+  passingScore     Int?
+  inputFile        String?
+  outputFile       String?
+  suggestion       String?
+  sampleContent    String?
+  answerContent    String?
+  sampleImageUrl   String?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  module           Module               @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  notes            LessonNote[]
+  questions        QuizQuestion[]
+  attempts         QuizAttempt[]
+  submissions      PracticeSubmission[]
+}
+
+model LessonNote {
+  id           String   @id @default(cuid())
+  lessonId     String
+  userId       String
+  timestampSec Int      @default(0)
+  content      String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  lesson       Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model QuizQuestion {
+  id          String       @id @default(cuid())
+  lessonId    String
+  title       String       @default("")
+  content     String       @default("")
+  explanation String       @default("")
+  type        String       @default("SINGLE_CHOICE")
+  order       Int          @default(0)
+  status      String       @default("PUBLISHED")
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  lesson      Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  options     QuizOption[]
+}
+
+model QuizOption {
+  id         String       @id @default(cuid())
+  questionId String
+  content    String
+  isCorrect  Boolean      @default(false)
+  order      Int          @default(0)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  question   QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}
+
+model QuizAttempt {
+  id            String    @id @default(cuid())
+  userId        String
+  lessonId      String
+  score         Float     @default(0)
+  startedAt     DateTime  @default(now())
+  attemptAt     DateTime  @default(now())
+  isPassed      Boolean   @default(false)
+  passedAt      DateTime?
+  totalAnswer   Int       @default(0)
+  correctAnswer Int       @default(0)
+  answers       Json?
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson        Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+}
+
+model PracticeSubmission {
+  id          String    @id @default(cuid())
+  userId      String
+  lessonId    String
+  type        String    @default("code") // code | writing | file
+  language    String?
+  code        String?
+  content     String?
+  fileUrl     String?
+  status      String    @default("completed")
+  score       Float     @default(100)
+  isPassed    Boolean   @default(true)
+  submittedAt DateTime  @default(now())
+  passedAt    DateTime?
+  result      Json?
+
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson      Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+}
+
+model Faq {
+  id        String   @id @default(cuid())
+  productId String
+  question  String
+  answer    String
+  order     String   @default("0")
+  status    String   @default("PUBLISHED")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  course    Course   @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model Review {
+  id        String    @id @default(cuid())
+  userId    String
+  productId String
+  rating    Int       @default(5)
+  title     String    @default("")
+  content   String    @default("")
+  status    String    @default("approved")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course    Course    @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model Wishlist {
+  id        String    @id @default(cuid())
+  userId    String
+  productId String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course    Course    @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+}
+
+model Cart {
+  id        String     @id @default(cuid())
+  userId    String
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  cartId    String
+  productId String
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  course    Course   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, productId])
+}
+
+model Order {
+  id                String      @id @default(cuid())
+  userId            String
+  cartId            String      @default("")
+  totalAmountBefore Int         @default(0)
+  totalAmountAfter  Int         @default(0)
+  totalDiscount     Int         @default(0)
+  currency          String      @default("VND")
+  notes             String?
+  status            String      @default("pending") // pending | completed | cancelled
+  paymentId         String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  deletedAt         DateTime?
+
+  user              User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items             OrderItem[]
+  payment           Payment?
+}
+
+model OrderItem {
+  id              String    @id @default(cuid())
+  orderId         String
+  productId       String
+  regularPrice    Int       @default(0)
+  discountedPrice Int       @default(0)
+  discountAmount  Int       @default(0)
+  quantity        Int       @default(1)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+
+  order           Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  course          Course    @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model Payment {
+  id            String    @id @default(cuid())
+  userId        String
+  orderId       String    @unique
+  amount        Int       @default(0)
+  currency      String    @default("VND")
+  method        String    @default("vietqr")
+  status        String    @default("pending") // pending | completed | failed
+  notes         String?
+  manualPayment Json?
+  gatewayPayment Json?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order         Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model Enrollment {
+  id             String    @id @default(cuid())
+  userId         String
+  productId      String
+  completionRate Float     @default(0)
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course         Course    @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+}
+
+model Attachment {
+  id           String   @id @default(cuid())
+  filename     String
+  originalName String
+  mimeType     String
+  size         Int
+  url          String
+  createdAt    DateTime @default(now())
+}
