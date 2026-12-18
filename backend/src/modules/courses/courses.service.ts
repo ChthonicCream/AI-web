@@ -89,6 +89,10 @@ export class CoursesService {
       where.label = { in: labels };
     }
 
+    if (query.language && query.language !== "all") {
+      where.language = String(query.language).toLowerCase();
+    }
+
     if (query.price === "free") {
       where.OR = [...(where.OR || []), { isFree: true }, { regularPrice: 0 }];
     } else if (query.price === "paid") {
@@ -213,6 +217,7 @@ export class CoursesService {
         requirements: body.requirements || "",
         learningOutcomes: body.learningOutcomes || "",
         overview: Array.isArray(body.overview) ? body.overview : [],
+        language: body.language || "vi",
         categoryId: body.categoryId,
         ownerId,
         status: "DRAFT",
@@ -238,6 +243,7 @@ export class CoursesService {
       "learningOutcomes",
       "categoryId",
       "overview",
+      "language",
       "isFree",
       "duration",
       "isAllowFaq",

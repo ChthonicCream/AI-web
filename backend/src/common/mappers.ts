@@ -29,6 +29,7 @@ export function mapCourseListItem(course: any) {
     thumbnail: course.thumbnail,
     difficulty: course.difficulty,
     label: course.label,
+    language: course.language || "vi",
     totalLesson,
     owner: course.owner
       ? {
@@ -109,6 +110,7 @@ export function mapCourseDetail(course: any) {
     updatedAt: course.updatedAt,
     totalLessons,
     duration: course.duration,
+    language: course.language || "vi",
     overview: Array.isArray(course.overview) ? course.overview : [],
   };
 }

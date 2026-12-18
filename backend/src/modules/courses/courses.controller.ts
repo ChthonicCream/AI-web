@@ -21,6 +21,28 @@ export class CoursesController {
     private readonly prisma: PrismaService,
   ) {}
 
+  private enrichLesson(lesson: any) {
+    if (!lesson) return lesson;
+    const questions = Array.isArray(lesson.questions) ? lesson.questions : undefined;
+    const defaultPt =
+      questions && questions.length > 0 ? Math.round(100 / questions.length) : 0;
+    return {
+      ...lesson,
+      ...(lesson.type === "QUIZ" || lesson.type === "PRACTICE"
+        ? { maxScore: 100 }
+        : {}),
+      ...(questions
+        ? {
+            questions: questions.map((q: any) => ({
+              ...q,
+              point: q.point ?? defaultPt,
+              isRequiredAnswer: q.isRequiredAnswer ?? true,
+            })),
+          }
+        : {}),
+    };
+  }
+
   // ==================== PUBLIC COURSES ====================
 
   @Get("courses")
@@ -100,7 +122,7 @@ export class CoursesController {
 
   @Get("courses/:courseId/modules/user")
   async getModulesForUser(@Param("courseId") courseId: string) {
-    const data = await this.prisma.module.findMany({
+    const raw = await this.prisma.module.findMany({
       where: { courseId },
       orderBy: { order: "asc" },
       include: {
@@ -110,6 +132,10 @@ export class CoursesController {
         },
       },
     });
+    const data = raw.map((m) => ({
+      ...m,
+      lessons: (m.lessons || []).map((l) => this.enrichLesson(l)),
+    }));
     return { data };
   }
 
@@ -118,7 +144,7 @@ export class CoursesController {
     @Param("courseId") courseId: string,
     @Param("moduleId") moduleId: string,
   ) {
-    const data = await this.prisma.module.findMany({
+    const raw = await this.prisma.module.findMany({
       where: { id: moduleId, courseId },
       include: {
         lessons: {
@@ -127,6 +153,10 @@ export class CoursesController {
         },
       },
     });
+    const data = raw.map((m) => ({
+      ...m,
+      lessons: (m.lessons || []).map((l) => this.enrichLesson(l)),
+    }));
     return { data };
   }
 
@@ -226,12 +256,12 @@ export class CoursesController {
 
   @Get("courses/:courseId/modules/:moduleId/lessons")
   async getLessons(@Param("moduleId") moduleId: string) {
-    const data = await this.prisma.lesson.findMany({
+    const raw = await this.prisma.lesson.findMany({
       where: { moduleId },
       orderBy: { order: "asc" },
       include: { questions: { include: { options: true }, orderBy: { order: "asc" } } },
     });
-    return { data };
+    return { data: raw.map((l) => this.enrichLesson(l)) };
   }
 
   @Get("courses/:courseId/modules/:moduleId/lessons/:lessonId")
@@ -249,7 +279,7 @@ export class CoursesController {
       },
     });
     if (!lesson) throw new NotFoundException("Lesson not found");
-    return lesson;
+    return this.enrichLesson(lesson);
   }
 
   private async createLesson(moduleId: string, type: string, body: any) {

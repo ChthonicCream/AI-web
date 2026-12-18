@@ -22,6 +22,7 @@ import { useAuthContext } from "@/context/AuthProvider";
 import { ICategory } from "@/api/types/category";
 import { useCreateCart, useGetCart } from "@/hooks/queries/cart/useCartApi";
 import { useAuthStore } from "@/store/slices/auth.slice";
+import { useLanguageStore } from "@/store/slices/language.slice";
 
 function Navbar() {
   const pathname = usePathname();
@@ -35,7 +36,13 @@ function Navbar() {
   const [selectedCategory, setSelectedCategory] = useState<ICategory | null>(
     null,
   );
-  const user = useAuthStore.getState().user;
+  const [mounted, setMounted] = useState(false);
+  const user = useAuthStore((s) => s.user);
+  const { locale, toggleLocale } = useLanguageStore();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     // Hàm xử lý bắt phím
@@ -233,7 +240,11 @@ function Navbar() {
                 <DropdownMenuTrigger className="hidden lg:block focus-visible:outline-none">
                   <div className="flex gap-2 items-center cursor-pointer bg-[#919EAB14] p-1.5 rounded-md">
                     <div className="bg-white px-1.5 py-1 rounded-md">
-                      {selectedCategory ? selectedCategory.title : "Khám phá"}
+                      {selectedCategory
+                        ? selectedCategory.title
+                        : locale === "en"
+                          ? "Explore"
+                          : "Khám phá"}
                     </div>
                     <ArrowDown2 size={16} color="#27272A" />
                   </div>
@@ -292,7 +303,15 @@ function Navbar() {
                   {/*<Button size="lg" type="button" variant="ghost">*/}
                   {/*  <Heart size="24" color="#71717B" />*/}
                   {/*</Button>*/}
-                  <NotificationBadge label={countCart.toString()}>
+                  <button
+                    type="button"
+                    onClick={toggleLocale}
+                    aria-label="Toggle language"
+                    className="px-2.5 py-1 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-bold text-slate-700 cursor-pointer transition-colors"
+                  >
+                    {mounted ? (locale === "en" ? "EN" : "VI") : "VI"}
+                  </button>
+                  <NotificationBadge label={mounted ? countCart.toString() : "0"}>
                     <Button
                       style={{ padding: 8 }}
                       size="lg"
@@ -310,29 +329,31 @@ function Navbar() {
                 {/*    <Notification size="24" color="#71717B" />*/}
                 {/*  </Button>*/}
                 {/*</NotificationBadge>*/}
-                {isAuthenticated ? (
+                {mounted && isAuthenticated ? (
                   <Image
                     onClick={navigateToProfile}
                     src={
-                      user?.avatarUrl ??
-                      "/images/banner-sign-in.png"
-                    } // Đường dẫn đến avatar
+                      user?.avatarUrl ||
+                      "/images/home/figma/avatar-1.png"
+                    }
                     alt="Avatar"
                     width={40}
                     height={40}
-                    className="cursor-pointer rounded-full h-[40px] w-[40px]"
+                    className="cursor-pointer rounded-full h-[40px] w-[40px] object-cover"
                   />
                 ) : (
                   <div className="lg:flex gap-2 items-center hidden">
                     <Button variant="ghost" className="h-10">
-                      <Link href={Routes.login}>Đăng nhập</Link>
+                      <Link href={Routes.login}>
+                        {mounted && locale === "en" ? "Sign In" : "Đăng nhập"}
+                      </Link>
                     </Button>
                     <Button
                       variant="default"
                       className="bg-primary-main h-10  shadow-md hover:shadow-xl hover:shadow-primary-main/20 transition-shadow duration-300 text-[#FFFFFF] px-4 py-1.5 rounded-[10px]"
                     >
                       <Link href={Routes.login} className="text-[#FFFFFF]">
-                        Bắt đầu miễn phí
+                        {mounted && locale === "en" ? "Start Free" : "Bắt đầu miễn phí"}
                       </Link>
                     </Button>
                   </div>

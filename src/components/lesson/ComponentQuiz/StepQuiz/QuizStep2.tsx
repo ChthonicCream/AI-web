@@ -261,7 +261,7 @@ export default function QuizStep2({
   }, [sortedQuestions, isHistoryMode, currentHistoryData]);
 
   const timeLimit = dataLesson?.duration
-    ? `${dataLesson.duration} phút`
+    ? `${Math.max(1, Math.round(Number(dataLesson.duration) / 60))} phút`
     : "Không giới hạn";
 
   // Calculate score - use history data, BE data, or frontend calculation
@@ -275,10 +275,14 @@ export default function QuizStep2({
     return answers.reduce((sum, answer) => sum + answer.score, 0);
   }, [isHistoryMode, currentHistoryData, quizResult, answers]);
 
-  const maxPossibleScore = sortedQuestions.reduce(
+  const defaultQuestionPoint =
+    sortedQuestions.length > 0 ? Math.round(100 / sortedQuestions.length) : 0;
+  const rawMaxScore = sortedQuestions.reduce(
     (sum, question) => sum + (question.point || 0),
     0,
   );
+  const maxPossibleScore =
+    rawMaxScore > 0 ? rawMaxScore : sortedQuestions.length > 0 ? 100 : 0;
 
   const passed = useMemo(() => {
     if (isHistoryMode && currentHistoryData) {
@@ -563,7 +567,7 @@ export default function QuizStep2({
                     )}
                   </span>
                   <div className="text-sm text-gray-500 ml-auto w-max">
-                    ({question.point} điểm)
+                    ({question.point || defaultQuestionPoint} điểm)
                   </div>
                 </div>
 

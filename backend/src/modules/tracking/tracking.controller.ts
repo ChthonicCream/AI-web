@@ -22,10 +22,25 @@ export class TrackingController {
     @CurrentUser() user: AuthUser,
     @Param("lessonId") lessonId: string,
   ) {
-    return this.prisma.quizAttempt.findMany({
+    const attempts = await this.prisma.quizAttempt.findMany({
       where: { userId: user.id, lessonId },
       orderBy: { attemptAt: "desc" },
     });
+    const bestScore = attempts.reduce((m, a) => Math.max(m, Number(a.score || 0)), 0);
+    const hasPassed = attempts.some((a) => a.isPassed);
+    return {
+      totalAttempt: attempts.length,
+      maxScore: 100,
+      maxScoreAttempt: bestScore,
+      status:
+        attempts.length === 0
+          ? "overview"
+          : hasPassed
+            ? "submit-active"
+            : "submit-not-active",
+      latestQuizSubmission: attempts[0] ? { id: attempts[0].id } : null,
+      attempts,
+    };
   }
 
   @Post("api/courses/:courseId/lessons/quizzes/:lessonId/attempts")
@@ -51,31 +66,64 @@ export class TrackingController {
   async submitQuizAttempt(
     @Param("lessonId") lessonId: string,
     @Param("attemptId") attemptId: string,
-    @Body() body: { answers?: Array<{ questionId: string; optionId: string }> },
+    @Body()
+    body: {
+      answers?: Array<{
+        questionId: string;
+        optionId?: string;
+        selectedOptionIds?: string[];
+        textResponse?: string;
+      }>;
+    },
   ) {
+    const lesson = await this.prisma.lesson.findUnique({ where: { id: lessonId } });
     const questions = await this.prisma.quizQuestion.findMany({
       where: { lessonId },
-      include: { options: true },
+      orderBy: { order: "asc" },
+      include: { options: { orderBy: { order: "asc" } } },
     });
 
     const submitted = Array.isArray(body.answers) ? body.answers : [];
     let correct = 0;
 
-    for (const q of questions) {
-      const correctOptionIds = q.options
-        .filter((o) => o.isCorrect)
-        .map((o) => o.id);
+    const answerDetails = questions.map((q) => {
+      const correctOptions = q.options.filter((o) => o.isCorrect);
+      const correctOptionIds = correctOptions.map((o) => o.id);
       const ans = submitted.find((a) => a.questionId === q.id);
-      if (ans && correctOptionIds.includes(ans.optionId)) {
-        correct += 1;
-      }
-    }
+      const selectedOptionIds = Array.isArray(ans?.selectedOptionIds)
+        ? ans.selectedOptionIds
+        : ans?.optionId
+          ? [ans.optionId]
+          : [];
+      const isCorrect =
+        correctOptionIds.length > 0 &&
+        selectedOptionIds.length === correctOptionIds.length &&
+        correctOptionIds.every((id) => selectedOptionIds.includes(id));
+
+      if (isCorrect) correct += 1;
+
+      return {
+        questionId: q.id,
+        type: q.type,
+        content: q.content,
+        isCorrect,
+        selectedOptionContent: q.options
+          .filter((o) => selectedOptionIds.includes(o.id))
+          .map((o) => o.content)
+          .join(", "),
+        selectedOptionIds,
+        correctOptionIds,
+        correctOptionContents: correctOptions.map((o) => o.content),
+        explanations: q.explanation ? [q.explanation] : [],
+      };
+    });
 
     const total = questions.length;
     const score = total > 0 ? Math.round((correct / total) * 100) : 100;
-    const isPassed = score >= 50;
+    const passingThreshold = lesson?.passingScore ?? 50;
+    const isPassed = score >= passingThreshold;
 
-    return this.prisma.quizAttempt.update({
+    const updated = await this.prisma.quizAttempt.update({
       where: { id: attemptId },
       data: {
         score,
@@ -87,17 +135,61 @@ export class TrackingController {
         answers: submitted,
       },
     });
+
+    return {
+      attempt: {
+        attemptId: updated.id,
+        score: updated.score,
+        isPassed: updated.isPassed,
+        passedAt: updated.passedAt,
+      },
+      answers: answerDetails,
+    };
   }
 
   @Get("courses/:courseId/lessons/practice-submissions/:lessonId")
-  getPracticeSubmissions(
+  async getPracticeSubmissions(
     @CurrentUser() user: AuthUser,
     @Param("lessonId") lessonId: string,
   ) {
-    return this.prisma.practiceSubmission.findMany({
+    const subs = await this.prisma.practiceSubmission.findMany({
       where: { userId: user.id, lessonId },
       orderBy: { submittedAt: "desc" },
     });
+    const latest = subs[0];
+    const latestWriting = subs.find((s) => s.type === "writing");
+    const latestFile = subs.find((s) => s.type === "file");
+
+    return {
+      lessonId,
+      submissionType: latest?.type || "writing",
+      status:
+        subs.length === 0
+          ? "overview"
+          : latest?.isPassed
+            ? "submit-active"
+            : "submit-not-active",
+      code: subs.filter((s) => s.type === "code"),
+      writing: latestWriting
+        ? {
+            submittedAt: latestWriting.submittedAt,
+            isPassed: latestWriting.isPassed,
+            content: latestWriting.content || "",
+            score: latestWriting.score,
+            comment: null,
+          }
+        : undefined,
+      file: latestFile
+        ? {
+            submittedAt: latestFile.submittedAt,
+            isPassed: latestFile.isPassed,
+            fileUrl: latestFile.fileUrl || "",
+            fileName: "submission",
+            score: latestFile.score,
+            comment: null,
+          }
+        : undefined,
+    };
   }
 
   @Post("courses/:courseId/lessons/practice-submissions/:lessonId/code")

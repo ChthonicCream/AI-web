@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="100%" height="auto" role="img" aria-label="AI &amp; Machine Learning Fundamentals (English)">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" rx="18" fill="url(#bgGrad)"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+    <circle cx="1020" cy="140" r="240" fill="#6D5DF6" fill-opacity="0.16"/>
+    <circle cx="960" cy="490" r="210" fill="#19BFCE" fill-opacity="0.14"/>
+    <rect x="76" y="88" width="320" height="42" rx="21" fill="#19BFCE" fill-opacity="0.18" stroke="#19BFCE" stroke-width="1.5"/>
+    <text x="236" y="115" text-anchor="middle" fill="#19BFCE" font-size="17" font-weight="700">ENGLISH TRACK • BEGINNER • FREE</text>
+
+    <text x="76" y="218" fill="#F8FAFC" font-size="50" font-weight="800">AI &amp; Machine Learning</text>
+    <text x="76" y="284" fill="#F8FAFC" font-size="50" font-weight="800">Fundamentals (English)</text>
+    <text x="76" y="352" fill="#CBD5E1" font-size="23">Master core AI concepts, Rule-Based vs ML, Train/Test splits &amp; hands-on models</text>
+
+    <rect x="76" y="470" width="216" height="44" rx="22" fill="#1E293B" stroke="#19BFCE" stroke-width="1.5"/>
+    <text x="184.0" y="497" text-anchor="middle" fill="#E2E8F0" font-size="17" font-weight="600">Zero Prerequisites</text>
+    <rect x="310" y="470" width="186" height="44" rx="22" fill="#1E293B" stroke="#19BFCE" stroke-width="1.5"/>
+    <text x="403.0" y="497" text-anchor="middle" fill="#E2E8F0" font-size="17" font-weight="600">Visual Diagrams</text>
+    <rect x="514" y="470" width="186" height="44" rx="22" fill="#1E293B" stroke="#19BFCE" stroke-width="1.5"/>
+    <text x="607.0" y="497" text-anchor="middle" fill="#E2E8F0" font-size="17" font-weight="600">Quiz + Practice</text>
+
+    <rect x="76" y="562" width="1048" height="58" rx="14" fill="#0F172A" fill-opacity="0.8" stroke="#334155"/>
+    <text x="104" y="598" fill="#19BFCE" font-size="20" font-weight="700">AI STUDY HUB</text>
+    <text x="275" y="598" fill="#94A3B8" font-size="18">English Track • Visual Diagrams • Interactive Quizzes &amp; Practice</text>
+  </g>
+</svg>

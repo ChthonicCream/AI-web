@@ -5,6 +5,7 @@ export interface CourseFilters {
   category?: string[];
   difficulty?: DifficultyLevel[];
   label?: string[];
+  language?: string;
   price?: string;
   rating_min?: number;
   sort_by?: SortOption;
@@ -49,6 +50,7 @@ export interface Course {
   thumbnail: string;
   difficulty: string;
   label?: string;
+  language?: string;
   totalLesson: number;
   owner: {
     id: string;
@@ -109,6 +111,7 @@ export interface CourseDetail {
   updatedAt: string;
   totalLessons: number;
   duration: number;
+  language?: string;
   overview: string[]
 }
 

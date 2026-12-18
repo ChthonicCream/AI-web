@@ -90,7 +90,7 @@ export const useGetLessonById = (
   return useQuery({
     queryKey: courseKeys.detail(lessonId),
     queryFn: () => courseAPI.getLessonById(courseId, moduleId, lessonId),
-    enabled: !!lessonId,
+    enabled: Boolean(courseId && moduleId && lessonId),
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 };

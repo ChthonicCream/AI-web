@@ -265,6 +265,31 @@
         margin: 1em 0;
     }
 
+    .rich-content figure {
+        margin: 1.25em 0;
+    }
+
+    .rich-content figcaption {
+        font-size: 0.85rem;
+        color: #64748b;
+        text-align: center;
+        margin-top: 0.35rem;
+    }
+
+    .rich-content.lang-mode-vi .lang-en {
+        display: none;
+    }
+
+    .rich-content.lang-mode-en .lang-vi {
+        display: none;
+    }
+
+    .rich-content.lang-mode-both .lang-en {
+        margin-top: 2rem;
+        padding-top: 1.75rem;
+        border-top: 2px dashed #e2e8f0;
+    }
+
 }
 
 

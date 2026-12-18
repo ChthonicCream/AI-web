@@ -35,23 +35,41 @@ export default function ItemQuizTracking({ changeTab, type, data, dataCourse, se
     }
   }
 
+  const durationMinutes = Math.max(
+    1,
+    Math.round((Number(data?.duration) || 600) / 60),
+  );
+  const hasSubmission =
+    dataTracking?.status && dataTracking.status !== "overview";
+
   return (
     <div className="w-full p-6 bg-white rounded-2xl shadow-md border border-gray-100 flex-shrink-0">
-      <div className="flex justify-between flex-shrink-0">
-        <div>
+      <div className="flex flex-col sm:flex-row justify-between gap-4 flex-shrink-0">
+        <div className="flex-1">
           <div className="text-lg font-semibold">{data?.title}</div>
-          <div className="text-sm font-normal text-secondary">
-            Bạn cần ít nhất{" "}
-            {data?.passingScore}
-            % điểm để vượt qua.
+          <div className="text-sm font-normal text-secondary mt-1">
+            Bạn cần ít nhất {data?.passingScore ?? 70}% điểm để vượt qua.
           </div>
+          {type === "PRACTICE" && data?.description && (
+            <div className="mt-4 rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-700 leading-relaxed">
+              <div className="font-semibold text-slate-900 mb-1">
+                Đề bài thực hành
+              </div>
+              <p className="whitespace-pre-line">{data.description}</p>
+              {data?.suggestion && (
+                <p className="mt-2 text-xs text-slate-500">
+                  <strong>Gợi ý:</strong> {data.suggestion}
+                </p>
+              )}
+            </div>
+          )}
           <div className="flex items-center gap-8 mt-4">
             <div>
               <div className="text-sm font-semibold text-gray-700">
                 Điểm tối đa
               </div>
               <div className="text-sm font-normal text-gray-500">
-                {type === "PRACTICE" ? 100 : data?.maxScore} điểm
+                {type === "PRACTICE" ? 100 : data?.maxScore ?? 100} điểm
               </div>
             </div>
             <div>
@@ -59,23 +77,21 @@ export default function ItemQuizTracking({ changeTab, type, data, dataCourse, se
                 Thời gian
               </div>
               <div className="text-sm font-normal text-gray-500">
-                {data?.duration} phút
+                {durationMinutes} phút
               </div>
             </div>
           </div>
         </div>
-        {dataTracking?.status === "overview" && (
-          <div
-            onClick={() => {
-              handleStartQuiz()
-            }}
-            role="presentation"
-            className="bg-primary-main cursor-pointer px-4 py-2 h-max flex-shrink-0 flex rounded-xl text-white text-sm font-semibold"
-          >
-            Bắt đầu
-            <ArrowRight size="20" color="#fff" />
-          </div>
-        )}
+        <div
+          onClick={() => {
+            handleStartQuiz();
+          }}
+          role="presentation"
+          className="bg-primary-main cursor-pointer px-4 py-2.5 h-max gap-1.5 flex-shrink-0 flex items-center rounded-xl text-white text-sm font-semibold self-start"
+        >
+          {hasSubmission ? "Xem / Làm lại" : "Bắt đầu làm bài"}
+          <ArrowRight size="18" color="#fff" />
+        </div>
       </div>
     </div>
   );

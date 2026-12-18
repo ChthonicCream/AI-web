@@ -38,8 +38,9 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
   const { logout, isTeacher, isAuthenticated } = useAuthStore();
+  const user = useAuthStore((s) => s.user);
   const router = useRouter();
-  const user = useAuthStore.getState().user;
+  const [mounted, setMounted] = React.useState(false);
   const { clearCart } = useCartStore();
   const [learnerProfileData, setLearnerProfileData] = React.useState<
     LearnerProfile | InstructorProfile | undefined
@@ -49,6 +50,7 @@ export default function DashboardLayout({
   const { data: studentData } = useStudent(user?.id || "", !isTeacher);
 
   useEffect(() => {
+    setMounted(true);
     if (!isAuthenticated) {
       router.push(Routes.login);
     }
@@ -103,19 +105,19 @@ export default function DashboardLayout({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={
-                  user?.avatarUrl ??
-                  "https://i.pinimg.com/736x/00/7c/bb/007cbbb03fa1405a7bd2b8a353e16242.jpg"
+                  (mounted && user?.avatarUrl) ||
+                  "/images/home/figma/avatar-1.png"
                 }
-                alt={user?.fullName}
+                alt={mounted ? user?.fullName || "Avatar" : "Avatar"}
                 width={120}
                 height={120}
-                className="rounded-full border-4 border-white h-[120px] w-[120px]"
+                className="rounded-full border-4 border-white h-[120px] w-[120px] object-cover"
               />
               <div className="flex flex-col items-start">
                 <h1 className="text-2xl font-bold mt-4 text-[#FFFFFF]">
-                  {user?.fullName}
+                  {mounted ? user?.fullName || "Học viên" : ""}
                 </h1>
-                {isTeacher ? (
+                {mounted && isTeacher ? (
                   <>
                     {renderStars(
                       (learnerProfileData as InstructorProfile)?.data
@@ -171,7 +173,7 @@ export default function DashboardLayout({
           {/* Sidebar Navigation */}
           <div className="bg-white rounded-lg border border-gray-200 p-6">
             <div className="text-sm font-medium uppercase text-gray-500 mb-4">
-              CHÀO MỪNG, {user?.fullName}
+              CHÀO MỪNG{mounted && user?.fullName ? `, ${user.fullName}` : ""}
             </div>
 
             <nav className="space-y-1">
@@ -353,7 +355,7 @@ export default function DashboardLayout({
               )}
             </nav>
 
-            {user?.type === UserType.INSTRUCTOR && (
+            {mounted && user?.type === UserType.INSTRUCTOR && (
               <div className="mt-6 pt-6 border-t border-gray-200">
                 <div className="text-sm font-medium uppercase text-gray-500 mb-4">
                   GIÁO VIÊN

@@ -48,7 +48,12 @@ export default function ItemQuiz({
     return [...data.questions].sort((a, b) => a.order - b.order);
   }, [data?.questions]);
 
-  const maxPossibleScore = sortedQuestions.reduce((sum, question) => sum + (question.point || 0), 0);
+  const rawMax = sortedQuestions.reduce((sum, question) => sum + (question.point || 0), 0);
+  const maxPossibleScore = rawMax > 0 ? rawMax : sortedQuestions.length > 0 ? 100 : 0;
+  const durationMinutes = Math.max(
+    1,
+    Math.round((Number(data?.duration) || 600) / 60),
+  );
 
 
   return (
@@ -58,7 +63,7 @@ export default function ItemQuiz({
           <div className="text-lg font-semibold">{data?.title}</div>
           <div className="text-sm font-normal text-secondary">
             Bạn cần ít nhất{" "}
-            {data?.passingScore}
+            {data?.passingScore ?? 70}
             % điểm để vượt qua.
           </div>
           <div className="flex items-center gap-8 mt-4">
@@ -75,7 +80,7 @@ export default function ItemQuiz({
                 Thời gian
               </div>
               <div className="text-sm font-normal text-gray-500">
-                {data?.duration} phút
+                {durationMinutes} phút
               </div>
             </div>
           </div>

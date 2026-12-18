@@ -9,6 +9,7 @@ import { useAuthStore } from "@/store/slices/auth.slice";
 interface CourseCardProps {
   courseId?: string;
   badge?: string;
+  language?: string;
   title: string;
   imageUrl: string;
   category: string;
@@ -27,6 +28,7 @@ interface CourseCardProps {
 function CourseCard({
   courseId,
   badge,
+  language,
   title,
   slug,
   imageUrl,
@@ -69,10 +71,19 @@ function CourseCard({
     router.push(`/course/${courseId}`);
   };
 
+  const langBadge =
+    language === "en"
+      ? { text: "EN", cls: "bg-indigo-600/90 text-white" }
+      : language === "bilingual"
+        ? { text: "VI + EN", cls: "bg-slate-900/80 text-cyan-200" }
+        : language === "vi"
+          ? { text: "VI", cls: "bg-slate-900/75 text-white" }
+          : null;
+
   return (
     <div
       onClick={() => handleCourseClick(slug as string)}
-      className="p-2 bg-white flex cursor-pointer flex-col rounded-2xl overflow-hidden shadow-md"
+      className="p-2 bg-white flex cursor-pointer flex-col rounded-2xl overflow-hidden shadow-md hover:-translate-y-1 hover:shadow-lg transition-all duration-200"
     >
       {/* Card Title with Image */}
       <div className="relative rounded-xl overflow-hidden">
@@ -83,6 +94,14 @@ function CourseCard({
           className={`object-cover w-full ${gridNUmber === 3 ? "h-64" : "h-48"}`}
           style={{ aspectRatio: "16/9" }}
         />
+
+        {langBadge && (
+          <div
+            className={`absolute top-4 left-4 ${langBadge.cls} text-[11px] font-bold px-2.5 py-1 rounded-md backdrop-blur-sm`}
+          >
+            {langBadge.text}
+          </div>
+        )}
 
         {/* Badge */}
         {badge && (
@@ -117,7 +136,9 @@ function CourseCard({
           </div>
         </div>
         {(Number(currentPrice || 0) === 0 && Number(originalPrice || 0) === 0) || isFree ? (
-          <div className="text-lg font-medium mb-2">Miễn phí</div>
+          <div className="inline-block text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 mb-2">
+            Miễn phí / Free
+          </div>
         ) : (
           <div className="flex items-center">
             {currentPrice && (

@@ -22,6 +22,7 @@ function CoursePage() {
     [],
   );
   const [selectedLabel, setSelectedLabel] = useState<string | null>(null);
+  const [selectedLanguage, setSelectedLanguage] = useState<string>("all");
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isSortOpen, setIsSortOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
@@ -77,12 +78,17 @@ function CoursePage() {
       filters.price = "paid";
     }
 
+    if (selectedLanguage !== "all") {
+      filters.language = selectedLanguage;
+    }
+
     return filters;
   }, [
     debouncedSearchQuery,
     sortOption,
     filterOption,
     difficultyFilter,
+    selectedLanguage,
     currentPage,
   ]);
 
@@ -147,7 +153,7 @@ function CoursePage() {
   // Reset to page 1 when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedSearchQuery, sortOption, filterOption, difficultyFilter]);
+  }, [debouncedSearchQuery, sortOption, filterOption, difficultyFilter, selectedLanguage]);
 
   // Function to handle course card click
   const handleCourseClick = (courseId: string) => {
@@ -176,7 +182,7 @@ function CoursePage() {
               Tất cả khoá học
             </div>
             <div className="mt-2 md:mt-0 font-light text-primary-main border bg-[#D14EA81F] border-white px-4 py-2 rounded-full">
-              🎉 {coursesData?.data?.length || 0} Khóa học
+              🎉 {coursesData?.meta?.total || coursesData?.data?.length || 0} Khóa học
             </div>
           </div>
           <p className="text-[#212B36] mt-2">
@@ -205,15 +211,38 @@ function CoursePage() {
         </div>
       </div>
       <div
-        className="bg-[background: linear-gradient(90deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 232, 210, 0.15) 49.52%, rgba(205, 223, 255, 0.15) 100%);
-] w-full px-4 md:px-20 md:py-20 py-14"
+        className="bg-gradient-to-r from-white via-[#FFF7ED] to-[#EFF6FF] w-full px-4 md:px-20 md:py-20 py-14"
       >
         <div className="flex flex-col gap-4">
-          <div className="text-3xl font-bold text-[#212B36]">
-            Tất cả khóa học
-          </div>
-          <div className="text-sm text-gray-500 mb-2">
-            {coursesData?.meta?.total || 0} kết quả được tìm thấy
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <div className="text-3xl font-bold text-[#212B36]">
+                Tất cả khóa học
+              </div>
+              <div className="text-sm text-gray-500 mt-1">
+                {coursesData?.meta?.total || 0} kết quả được tìm thấy
+              </div>
+            </div>
+            <div className="inline-flex items-center gap-1.5 bg-white p-1.5 rounded-xl border border-gray-200 shadow-xs self-start">
+              {[
+                { key: "all", label: "Tất cả / All" },
+                { key: "bilingual", label: "Song ngữ (VI + EN)" },
+                { key: "en", label: "English (EN)" },
+              ].map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setSelectedLanguage(opt.key)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                    selectedLanguage === opt.key
+                      ? "bg-[#212B36] text-white"
+                      : "text-gray-600 hover:bg-gray-100"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="flex flex-col sm:flex-row justify-between items-start gap-4 mt-2 w-full">
@@ -408,6 +437,7 @@ function CoursePage() {
                   >
                     <CourseCard
                       isFree={course?.isFree}
+                      language={course.language}
                       slug={course.slug}
                       gridNUmber={4}
                       title={course.title}
