@@ -638,14 +638,32 @@ export class CoursesController {
     const reviews = await this.prisma.review.findMany({
       where: { productId: courseId, deletedAt: null },
     });
-    const count = reviews.length;
-    const avg =
-      count > 0
+    const totalCount = reviews.length;
+    const averageRating =
+      totalCount > 0
         ? Number(
-            (reviews.reduce((s, r) => s + r.rating, 0) / count).toFixed(1),
+            (reviews.reduce((s, r) => s + r.rating, 0) / totalCount).toFixed(1),
           )
         : 0;
-    return { data: reviews, avg, count };
+    const distribution: Record<string, number> = {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+    };
+    for (const r of reviews) {
+      const key = String(Math.min(Math.max(Math.round(r.rating), 1), 5));
+      distribution[key] = (distribution[key] || 0) + 1;
+    }
+    return {
+      totalCount,
+      averageRating,
+      distribution,
+      data: reviews,
+      avg: averageRating,
+      count: totalCount,
+    };
   }
 
   @UseGuards(JwtAuthGuard)

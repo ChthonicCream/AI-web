@@ -74,12 +74,13 @@ export const CourseReviews: React.FC<CourseReviewsProps> = ({
       return { ratingCounts: [0, 0, 0, 0, 0], totalReviews: 0 };
     }
 
+    const dist = reviewSummaryData.distribution || {};
     const ratingCounts = [
-      reviewSummaryData.distribution["1"] || 0,
-      reviewSummaryData.distribution["2"] || 0,
-      reviewSummaryData.distribution["3"] || 0,
-      reviewSummaryData.distribution["4"] || 0,
-      reviewSummaryData.distribution["5"] || 0,
+      dist["1"] || 0,
+      dist["2"] || 0,
+      dist["3"] || 0,
+      dist["4"] || 0,
+      dist["5"] || 0,
     ];
 
     return {

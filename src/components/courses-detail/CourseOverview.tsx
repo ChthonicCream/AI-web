@@ -11,6 +11,12 @@ export const CourseOverview: React.FC<ICourseOverview> = ({ courseDetail }) => {
   const learningPoints =
     Array.isArray(courseDetail) && courseDetail.length > 0
       ? courseDetail
+          .map((point) =>
+            typeof point === "string"
+              ? point.replace(/<[^>]+>/g, "").trim()
+              : "",
+          )
+          .filter(Boolean)
       : defaultData;
 
   return (
