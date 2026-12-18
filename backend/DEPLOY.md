@@ -19,8 +19,9 @@ This `backend/` folder is a reverse-engineered **NestJS 12 + Prisma 6 + PostgreS
    - `JWT_EXPIRES_IN` = `7d`
    - `ADMIN_API_TOKEN` = *(generate a 32+ char random string — you will reuse this in Vercel as `NEST_ADMIN_TOKEN`)*
    - `GOOGLE_CLIENT_ID` = `512693792354-2ohcffmpfjgp37monmgmi45sqvb64upu.apps.googleusercontent.com`
-   - `CORS_ORIGINS` = `https://ai-web-eight-swart.vercel.app,http://localhost:3000` *(add your custom domain later, e.g. `https://ai-hub.vn`)*
+   - `CORS_ORIGINS` = `https://ai-web-eight-swart.vercel.app,http://localhost:3000` *(add your custom domain later, e.g. `https://ai-hub.ap.vn`)*
    - `PUBLIC_API_URL` = `https://<your-railway-domain>.up.railway.app`
+   - *(Optional, recommended for persistent uploads)* `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER=ai-study-hub`
 5. Railway will build from `backend/Dockerfile` (`prisma db push --skip-generate && node dist/main.js`).
 6. *(Optional)* Seed sample categories, courses, and demo accounts (`admin@ai-study-hub.local` / `Admin123!`, `student@ai-study-hub.local` / `Student123!`):
    - Using Railway CLI or one-off shell in the `backend` service:

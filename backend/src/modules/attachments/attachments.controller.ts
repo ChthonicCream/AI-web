@@ -9,22 +9,18 @@ import {
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { FileInterceptor, FilesInterceptor } from "@nestjs/platform-express";
-import { diskStorage } from "multer";
+import { v2 as cloudinary } from "cloudinary";
+import { memoryStorage } from "multer";
 import { extname, join } from "path";
-import { mkdirSync } from "fs";
+import { mkdirSync, writeFileSync } from "fs";
 import { JwtAuthGuard } from "../../common/auth.guard";
 import { PrismaService } from "../../prisma/prisma.service";
 
 const uploadDir = join(process.cwd(), "uploads");
 mkdirSync(uploadDir, { recursive: true });
 
-const storage = diskStorage({
-  destination: (_req, _file, cb) => cb(null, uploadDir),
-  filename: (_req, file, cb) => {
-    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    cb(null, `${unique}${extname(file.originalname || "")}`);
-  },
-});
+const storage = memoryStorage();
+const maxFileSize = 25 * 1024 * 1024; // 25 MB
 
 @Controller("attachments")
 export class AttachmentsController {
@@ -33,6 +29,34 @@ export class AttachmentsController {
     private readonly configService: ConfigService,
   ) {}
 
+  private configureCloudinary(): boolean {
+    const cloudinaryUrl = this.configService.get<string>("CLOUDINARY_URL")?.trim();
+    const cloudName = this.configService
+      .get<string>("CLOUDINARY_CLOUD_NAME")
+      ?.trim();
+    const apiKey = this.configService.get<string>("CLOUDINARY_API_KEY")?.trim();
+    const apiSecret = this.configService
+      .get<string>("CLOUDINARY_API_SECRET")
+      ?.trim();
+
+    if (cloudinaryUrl) {
+      cloudinary.config({ cloudinary_url: cloudinaryUrl, secure: true });
+      return true;
+    }
+
+    if (cloudName && apiKey && apiSecret) {
+      cloudinary.config({
+        cloud_name: cloudName,
+        api_key: apiKey,
+        api_secret: apiSecret,
+        secure: true,
+      });
+      return true;
+    }
+
+    return false;
+  }
+
   private buildPublicUrl(filename: string): string {
     const base = (
       this.configService.get<string>("PUBLIC_API_URL") || "http://localhost:3002"
@@ -40,45 +64,90 @@ export class AttachmentsController {
     return `${base}/uploads/${filename}`;
   }
 
+  private async uploadToStorage(
+    file: Express.Multer.File,
+  ): Promise<{ filename: string; url: string }> {
+    if (this.configureCloudinary()) {
+      const folder =
+        this.configService.get<string>("CLOUDINARY_FOLDER")?.trim() ||
+        "ai-study-hub";
+
+      return new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          {
+            folder,
+            resource_type: "auto",
+          },
+          (error, result) => {
+            if (error || !result) {
+              return reject(
+                error || new Error("Cloudinary upload returned empty result"),
+              );
+            }
+            resolve({
+              filename: result.public_id,
+              url: result.secure_url,
+            });
+          },
+        );
+        stream.end(file.buffer);
+      });
+    }
+
+    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}${extname(file.originalname || "")}`;
+    writeFileSync(join(uploadDir, unique), file.buffer);
+    return {
+      filename: unique,
+      url: this.buildPublicUrl(unique),
+    };
+  }
+
   @UseGuards(JwtAuthGuard)
   @Post("upload")
-  @UseInterceptors(FileInterceptor("file", { storage }))
+  @UseInterceptors(
+    FileInterceptor("file", { storage, limits: { fileSize: maxFileSize } }),
+  )
   async uploadSingle(@UploadedFile() file: Express.Multer.File) {
     if (!file) {
       throw new BadRequestException("No file uploaded");
     }
-    const url = this.buildPublicUrl(file.filename);
-    const saved = await this.prisma.attachment.create({
+    const stored = await this.uploadToStorage(file);
+    return this.prisma.attachment.create({
       data: {
-        filename: file.filename,
+        filename: stored.filename,
         originalName: file.originalname,
         mimeType: file.mimetype,
         size: file.size,
-        url,
+        url: stored.url,
       },
     });
-    return saved;
   }
 
   @UseGuards(JwtAuthGuard)
   @Post("upload-multiple")
-  @UseInterceptors(FilesInterceptor("files", 20, { storage }))
+  @UseInterceptors(
+    FilesInterceptor("files", 20, {
+      storage,
+      limits: { fileSize: maxFileSize },
+    }),
+  )
   async uploadMultiple(@UploadedFiles() files: Express.Multer.File[]) {
     if (!files || files.length === 0) {
       throw new BadRequestException("No files uploaded");
     }
     const created = await Promise.all(
-      files.map((file) =>
-        this.prisma.attachment.create({
+      files.map(async (file) => {
+        const stored = await this.uploadToStorage(file);
+        return this.prisma.attachment.create({
           data: {
-            filename: file.filename,
+            filename: stored.filename,
             originalName: file.originalname,
             mimeType: file.mimetype,
             size: file.size,
-            url: this.buildPublicUrl(file.filename),
+            url: stored.url,
           },
-        }),
-      ),
+        });
+      }),
     );
     return { data: created };
   }
