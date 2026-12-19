@@ -20,6 +20,7 @@ import {
 import { useGetLessonById } from "@/hooks/queries/course/useLessonCourse";
 import Image from "next/image";
 import AIHelperModal from "@/app/lesson/ModalChatbot";
+import { Sparkles } from "lucide-react";
 
 // Interface compatible with LessonSidebar
 interface SidebarLesson {
@@ -405,6 +406,15 @@ export function LessonClient() {
           </>
         )}
       </div>
+      <button
+        type="button"
+        onClick={() => setIsAIHelperOpen(true)}
+        aria-label="Open AI Study Tutor"
+        className="fixed bottom-6 right-6 z-40 inline-flex items-center gap-2 rounded-full bg-primary-main px-4 py-3 text-sm font-bold text-white shadow-lg hover:bg-primary-dark transition-transform hover:-translate-y-0.5 cursor-pointer"
+      >
+        <Sparkles size={18} />
+        <span>AI Tutor</span>
+      </button>
       <AIHelperModal
         open={isAIHelperOpen}
         setOpen={setIsAIHelperOpen}

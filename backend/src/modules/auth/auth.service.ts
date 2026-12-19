@@ -315,12 +315,13 @@ export class AuthService implements OnModuleInit {
     const emailSent = await this.sendEmailViaResend(
       email,
       "Sign in to AI Study Hub / Đăng nhập nhanh AI Study Hub",
-      `<div style="font-family:sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
-        <h2 style="color:#0f172a;">AI Study Hub Magic Link</h2>
-        <p style="color:#334155;">Click below to sign in (expires in 15 minutes):</p>
-        <p style="margin:24px 0;"><a href="${link}" style="background:#0284c7;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:700;">Sign In Now</a></p>
-        <p style="color:#64748b;font-size:13px;">Nếu bạn không yêu cầu liên kết này, vui lòng bỏ qua email này.</p>
+      `<div style="font-family:sans-serif;max-width:520px;margin:auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
+        <h2 style="color:#0f172a;margin-top:0;">AI Study Hub Magic Link</h2>
+        <p style="color:#334155;">Click below to sign in (expires in 15 minutes) / Nhấn nút bên dưới để đăng nhập (hết hạn sau 15 phút):</p>
+        <p style="margin:24px 0;"><a href="${link}" style="background:#0284c7;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:700;">Sign In Now / Đăng nhập ngay</a></p>
+        <p style="color:#64748b;font-size:13px;">If you did not request this link, you can safely ignore this email. / Nếu bạn không yêu cầu liên kết này, vui lòng bỏ qua email này.</p>
       </div>`,
+      `magic-link-${tokenHash.slice(0, 16)}`,
     );
 
     return {
@@ -355,25 +356,57 @@ export class AuthService implements OnModuleInit {
     return this.issueSession(updated, res, req);
   }
 
-  private async sendEmailViaResend(to: string, subject: string, html: string): Promise<boolean> {
+  private async sendEmailViaResend(
+    to: string,
+    subject: string,
+    html: string,
+    idempotencyKey?: string,
+  ): Promise<boolean> {
     const apiKey = this.configService.get<string>("RESEND_API_KEY")?.trim();
     if (!apiKey) return false;
     const from =
       this.configService.get<string>("EMAIL_FROM")?.trim() ||
-      "AI Study Hub <noreply@ai-hub.ap.vn>";
-    try {
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({ from, to: [to], subject, html }),
-      });
-      return res.ok;
-    } catch {
-      return false;
+      "AI Study Hub <contact@ai-hub.ap.vn>";
+    const replyTo =
+      this.configService.get<string>("REPLY_TO_EMAIL")?.trim() ||
+      "contact@ai-hub.ap.vn";
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    };
+    if (idempotencyKey) {
+      headers["Idempotency-Key"] = idempotencyKey;
     }
+
+    const delays = [500, 1500];
+    for (let attempt = 0; attempt <= delays.length; attempt++) {
+      try {
+        const res = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            from,
+            to: [to],
+            subject,
+            html,
+            reply_to: replyTo,
+          }),
+        });
+        if (res.ok) return true;
+        const retryable = res.status === 429 || res.status >= 500;
+        if (!retryable || attempt === delays.length) return false;
+        const retryAfterSec = Number(res.headers.get("retry-after") || "0");
+        const waitMs =
+          retryAfterSec > 0
+            ? Math.min(retryAfterSec * 1000, 5000)
+            : delays[attempt];
+        await new Promise((r) => setTimeout(r, waitMs));
+      } catch {
+        if (attempt === delays.length) return false;
+        await new Promise((r) => setTimeout(r, delays[attempt]));
+      }
+    }
+    return false;
   }
 
   async login(email: string, password: string) {
@@ -589,6 +622,7 @@ export class AuthService implements OnModuleInit {
         <div style="font-size:32px;font-weight:700;letter-spacing:6px;color:#0284c7;padding:12px 0;">${code}</div>
         <p style="color:#64748b;font-size:13px;">Nếu bạn không yêu cầu mã này, vui lòng bỏ qua email này.</p>
       </div>`,
+      `otp-${user.id}-${code}`,
     );
 
     return {
@@ -673,6 +707,27 @@ export class AuthService implements OnModuleInit {
       },
     });
 
+    const siteUrl = (
+      this.configService.get<string>("PUBLIC_WEB_URL") || "https://ai-hub.ap.vn"
+    ).replace(/\/$/, "");
+    void this.sendEmailViaResend(
+      user.email,
+      "Welcome to AI Study Hub / Chào mừng đến với AI Study Hub",
+      `<div style="font-family:'Segoe UI',Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#ffffff;">
+        <div style="background:linear-gradient(90deg,#19BFCE 0%,#6D5DF6 100%);padding:20px 24px;color:#ffffff;">
+          <h1 style="margin:0;font-size:20px;">AI Study Hub</h1>
+          <p style="margin:6px 0 0;font-size:13px;opacity:0.95;">Welcome aboard / Chào mừng bạn!</p>
+        </div>
+        <div style="padding:24px;color:#1e293b;line-height:1.6;">
+          <p>Hi <strong>${user.fullName}</strong>,</p>
+          <p>Your account is ready. Explore 21+ bilingual AI, Python, and LLM engineering courses with interactive quizzes and a browser-based Python Playground.</p>
+          <p style="margin:24px 0;"><a href="${siteUrl}/course" style="background:#0284c7;color:#ffffff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:700;">Explore Courses / Khám phá khóa học</a></p>
+          <p style="font-size:13px;color:#64748b;">Need help? Simply reply to this email (replies go to contact@ai-hub.ap.vn).</p>
+        </div>
+      </div>`,
+      `welcome-${user.id}`,
+    ).catch(() => {});
+
     return {
       user: sanitizeUser(user),
       accessToken: this.signToken(user),
@@ -696,8 +751,19 @@ export class AuthService implements OnModuleInit {
       const resetLink = `${siteUrl}/reset-password?token=${encodeURIComponent(token)}`;
       await this.sendEmailViaResend(
         normalized,
-        "Reset your AI Study Hub password",
-        `<p>Click the link below to reset your password (expires in 15 minutes):</p><p><a href="${resetLink}">${resetLink}</a></p>`,
+        "Reset your AI Study Hub password / Đặt lại mật khẩu",
+        `<div style="font-family:'Segoe UI',Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#ffffff;">
+          <div style="background:linear-gradient(90deg,#19BFCE 0%,#6D5DF6 100%);padding:20px 24px;color:#ffffff;">
+            <h1 style="margin:0;font-size:20px;">Password Recovery / Đặt lại mật khẩu</h1>
+          </div>
+          <div style="padding:24px;color:#1e293b;line-height:1.6;">
+            <p>Click the button below to reset your AI Study Hub password. This link expires in <strong>15 minutes</strong>.</p>
+            <p style="margin:24px 0;"><a href="${resetLink}" style="background:#0284c7;color:#ffffff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:700;">Reset Password / Đặt lại mật khẩu</a></p>
+            <p style="font-size:13px;color:#64748b;">Or copy this link: ${resetLink}</p>
+            <p style="font-size:13px;color:#64748b;">If you did not request this, you can safely ignore this email. / Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.</p>
+          </div>
+        </div>`,
+        `pwd-reset-${token.slice(0, 16)}`,
       );
     }
     return {

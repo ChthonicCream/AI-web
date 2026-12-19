@@ -4,6 +4,7 @@ export interface SendEmailParams {
   html: string;
   text?: string;
   replyTo?: string;
+  idempotencyKey?: string;
 }
 
 export interface SendEmailResult {
@@ -113,43 +114,68 @@ export async function sendEmailViaResend(
 
   const from =
     process.env.EMAIL_FROM?.trim() || "AI Study Hub <onboarding@resend.dev>";
+  const replyTo = params.replyTo || "contact@ai-hub.ap.vn";
 
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from,
-      to: params.to,
-      subject: params.subject,
-      html: params.html,
-      text: params.text,
-      reply_to: params.replyTo,
-    }),
-  });
-
-  const payload = (await response.json().catch(() => ({}))) as {
-    id?: string;
-    message?: string;
-    error?: { message?: string };
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${apiKey}`,
+    "Content-Type": "application/json",
   };
-
-  if (!response.ok) {
-    return {
-      ok: false,
-      configured: true,
-      error:
-        payload?.message ||
-        payload?.error?.message ||
-        `Resend API error (${response.status})`,
-    };
+  if (params.idempotencyKey) {
+    headers["Idempotency-Key"] = params.idempotencyKey;
   }
 
-  return {
-    ok: true,
-    configured: true,
-    id: payload.id,
-  };
+  const delays = [500, 1500];
+  let lastError = "Không thể gửi email qua Resend.";
+
+  for (let attempt = 0; attempt <= delays.length; attempt++) {
+    try {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          from,
+          to: params.to,
+          subject: params.subject,
+          html: params.html,
+          text: params.text,
+          reply_to: replyTo,
+        }),
+      });
+
+      const payload = (await response.json().catch(() => ({}))) as {
+        id?: string;
+        message?: string;
+        error?: { message?: string };
+      };
+
+      if (response.ok) {
+        return { ok: true, configured: true, id: payload.id };
+      }
+
+      lastError =
+        payload?.message ||
+        payload?.error?.message ||
+        `Resend API error (${response.status})`;
+
+      const retryable = response.status === 429 || response.status >= 500;
+      if (!retryable || attempt === delays.length) {
+        return { ok: false, configured: true, error: lastError };
+      }
+
+      const retryAfterSec = Number(response.headers.get("retry-after") || "0");
+      const waitMs =
+        retryAfterSec > 0
+          ? Math.min(retryAfterSec * 1000, 5000)
+          : delays[attempt];
+      await new Promise((r) => setTimeout(r, waitMs));
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : "Network error";
+      if (attempt === delays.length) {
+        return { ok: false, configured: true, error: lastError };
+      }
+      await new Promise((r) => setTimeout(r, delays[attempt]));
+    }
+  }
+
+  return { ok: false, configured: true, error: lastError };
 }

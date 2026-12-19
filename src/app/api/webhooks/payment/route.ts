@@ -211,6 +211,8 @@ export async function POST(req: NextRequest) {
     const emailResult = await sendEmailViaResend({
       to: [buyerEmail],
       subject: `[AI Study Hub] Xác nhận thanh toán đơn hàng #${String(order.id).slice(0, 8).toUpperCase()}`,
+      replyTo: "contact@ai-hub.ap.vn",
+      idempotencyKey: `payment-receipt-${order.id}`,
       html: buildPaymentApprovedEmailHtml({
         orderId: order.id,
         amount: parsedTx.amount,
