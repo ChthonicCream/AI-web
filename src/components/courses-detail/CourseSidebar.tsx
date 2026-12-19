@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import Image from "next/image";
 import { ArrowDown2, ArrowUp2, Backward5Seconds } from "iconsax-react";
 import { formatToHourUnit } from "@/until";
+import { useT } from "@/lib/i18n/dictionary";
 
 interface CourseSidebarProps {
   courseDetail: {
@@ -34,6 +35,7 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
   enrolled = false,
   handleLearn,
 }) => {
+  const { t } = useT();
   const [showMoreCardProduct, setShowMoreCardProduct] = useState(false);
 
   return (
@@ -64,13 +66,13 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
           </div>
           <div className="mx-3 text-gray-300">|</div>
           <div className="text-gray-700">
-            {courseDetail.enrollmentCnt} học viên
+            {courseDetail.enrollmentCnt} {t.courseSidebar.learners}
           </div>
         </div>
         {(courseDetail.discountedPrice === 0 &&
           courseDetail.regularPrice === 0) ||
         courseDetail.isFree ? (
-            <div className="text-2xl font-bold text-primary-main mb-6">Miễn phí</div>
+            <div className="text-2xl font-bold text-primary-main mb-6">{t.courseSidebar.free}</div>
         ) : (
           <div className="flex items-center mb-6">
             <div className="text-2xl font-bold text-primary-main">
@@ -96,7 +98,7 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
               onClick={handleLearn}
               className="bg-primary-main text-white w-full py-3 rounded-lg font-medium hover:bg-blue-700 transition cursor-pointer"
             >
-              Vào học ngay
+              {t.courseSidebar.startLearning}
             </button>
           </>
         ) : (
@@ -105,17 +107,17 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
               onClick={handlePushToCart}
               className="bg-primary-main text-white w-full py-3 rounded-lg font-medium hover:bg-blue-700 transition cursor-pointer"
             >
-              Thêm vào giỏ hàng
+              {t.courseSidebar.addToCart}
             </button>
             <button
               onClick={onCheckoutCourse}
               className="bg-white border border-[#919EAB52] mt-2 text-primary w-full py-3 rounded-lg font-bold hover:bg-blue-700 hover:text-white transition cursor-pointer"
             >
-              Mua ngay
+              {t.courseSidebar.buyNow}
             </button>
             <div className="flex gap-2 justify-center text-secondary mt-2 text-sm items-center">
               <Backward5Seconds size="24" color="#637381" />
-              Đảm bảo hoàn tiền trong 30 ngày
+              {t.courseSidebar.moneyBack}
             </div>
           </>
         )}

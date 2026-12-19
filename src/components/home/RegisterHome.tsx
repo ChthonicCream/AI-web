@@ -6,21 +6,19 @@ import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/slices/auth.slice";
 import { Routes } from "@/lib/routes/routes";
 import { ArrowRight } from "iconsax-react";
+import { useT } from "@/lib/i18n/dictionary";
 
 export function RegisterHome() {
+  const { t } = useT();
   const router = useRouter();
   const { isAuthenticated } = useAuthStore.getState();
 
   const handleNavigateToCourse = () => {
     if (!isAuthenticated) {
-      handleNavigateToLogin();
+      router.push(Routes.login);
       return;
     }
     router.push(Routes.courses);
-  };
-
-  const handleNavigateToLogin = () => {
-    router.push(Routes.login);
   };
 
   return (
@@ -36,7 +34,7 @@ export function RegisterHome() {
           <div className="relative h-[280px] w-full max-w-[520px] md:h-[420px] lg:h-[520px] lg:flex-1">
             <Image
               src="/images/home/figma/newsletter.png"
-              alt="Đăng ký nhận bản tin"
+              alt={t.home.newsletterTitle}
               fill
               className="object-contain"
               sizes="(max-width: 1024px) 100vw, 50vw"
@@ -46,10 +44,10 @@ export function RegisterHome() {
           <div className="flex w-full max-w-[520px] flex-col gap-8 lg:flex-1">
             <div className="flex flex-col gap-4">
               <h2 className="font-heading text-[32px] font-extrabold leading-10 text-text-primary md:text-[48px] md:leading-[64px]">
-                Đăng ký nhận bản tin của chúng tôi
+                {t.home.newsletterTitle}
               </h2>
               <p className="text-base leading-6 text-text-primary md:text-xl md:leading-[30px]">
-                Nhận ưu đãi độc quyền & thông tin mới nhất mỗi tuần!
+                {t.home.newsletterSubtitle}
               </p>
             </div>
 
@@ -64,9 +62,9 @@ export function RegisterHome() {
                 />
                 <input
                   type="email"
-                  placeholder="Nhập địa chỉ email"
+                  placeholder={t.home.newsletterPlaceholder}
                   className="w-full border-0 bg-transparent text-base leading-6 text-text-primary outline-none placeholder:text-text-disabled"
-                  aria-label="Nhập địa chỉ email"
+                  aria-label={t.home.newsletterPlaceholder}
                 />
               </div>
               <button
@@ -74,8 +72,8 @@ export function RegisterHome() {
                 onClick={handleNavigateToCourse}
                 className="inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary-main px-[22px] py-[11px] text-[15px] font-bold leading-[26px] text-white transition-opacity hover:opacity-90"
               >
-                Đăng ký
-                <ArrowRight size="24" color="#FFF"/>
+                {t.home.newsletterCta}
+                <ArrowRight size="24" color="#FFF" />
               </button>
             </div>
           </div>

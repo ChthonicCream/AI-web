@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-label="Sáng Tạo Truyện Tranh Với AI">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.3" fill="#94A3B8" fill-opacity="0.16"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="675" rx="18" fill="url(#bgGrad)"/>
+  <rect width="1200" height="675" rx="18" fill="url(#dots)"/>
+  <circle cx="1010" cy="145" r="240" fill="#8B5CF6" fill-opacity="0.16"/>
+  <circle cx="980" cy="465" r="220" fill="#EC4899" fill-opacity="0.13"/>
+  <rect x="0" y="0" width="1200" height="7" rx="3" fill="#EC4899"/>
+  
+      <g transform="translate(870,175)">
+        <path d="M130 15 L154 90 L228 114 L154 138 L130 212 L106 138 L32 114 L106 90 Z" fill="#EC4899" fill-opacity="0.25" stroke="#EC4899" stroke-width="3"/>
+        <path d="M210 12 L220 42 L250 52 L220 62 L210 92 L200 62 L170 52 L200 42 Z" fill="#8B5CF6" fill-opacity="0.8"/>
+        <circle cx="48" cy="190" r="18" fill="#8B5CF6" fill-opacity="0.5"/>
+        <circle cx="215" cy="195" r="10" fill="#EC4899"/>
+      </g>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+    <rect x="76" y="86" width="391.2" height="42" rx="21" fill="#EC4899" fill-opacity="0.16" stroke="#EC4899" stroke-width="1.5"/>
+    <text x="271.6" y="113" text-anchor="middle" fill="#EC4899" font-size="16" font-weight="700" letter-spacing="0.4">CREATIVE &amp; APPLIED AI • BEGINNER</text>
+
+    <text x="76" y="218" fill="#F8FAFC" font-size="50" font-weight="800">Sáng Tạo Truyện Tranh</text>
+    <text x="76" y="284" fill="#F8FAFC" font-size="50" font-weight="800">Cùng Trí Tuệ Nhân Tạo</text>
+    <text x="76" y="346" fill="#CBD5E1" font-size="22">Storyboarding, visual prompts &amp; generative storytelling</text>
+
+    <rect x="76" y="468" width="197" height="44" rx="22" fill="#1E293B" stroke="#EC4899" stroke-width="1.5"/>
+    <text x="174.5" y="496" text-anchor="middle" fill="#E2E8F0" font-size="16" font-weight="600">Bilingual VI/EN</text>
+    <rect x="289" y="468" width="156.2" height="44" rx="22" fill="#1E293B" stroke="#EC4899" stroke-width="1.5"/>
+    <text x="367.1" y="496" text-anchor="middle" fill="#E2E8F0" font-size="16" font-weight="600">Prompt Labs</text>
+    <rect x="461.2" y="468" width="156.2" height="44" rx="22" fill="#1E293B" stroke="#EC4899" stroke-width="1.5"/>
+    <text x="539.3" y="496" text-anchor="middle" fill="#E2E8F0" font-size="16" font-weight="600">Creative AI</text>
+
+    <rect x="76" y="562" width="1048" height="58" rx="14" fill="#0F172A" fill-opacity="0.82" stroke="#334155"/>
+    <text x="104" y="598" fill="#EC4899" font-size="20" font-weight="800" letter-spacing="1.2">AI STUDY HUB</text>
+    <text x="292" y="598" fill="#94A3B8" font-size="18">Standardized Curriculum • Interactive Quizzes &amp; Browser Labs</text>
+    <text x="1096" y="598" text-anchor="end" fill="#64748B" font-size="16" font-weight="600">ai-hub.ap.vn</text>
+  </g>
+</svg>

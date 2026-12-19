@@ -18,6 +18,8 @@ import {
 import { Textarea } from "@/components/ui/text-area";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "iconsax-react";
+import { useT } from "@/lib/i18n/dictionary";
+import toast from "react-hot-toast";
 
 const FormSchema = z.object({
   name: z.string().min(2, {
@@ -35,6 +37,7 @@ const FormSchema = z.object({
 });
 
 function ContactPage() {
+  const { t } = useT();
   const form = useForm<z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),
     defaultValues: {
@@ -45,28 +48,31 @@ function ContactPage() {
     },
   });
 
-  function onSubmit(data: z.infer<typeof FormSchema>) {
-    console.log("data----", data);
+  function onSubmit(_data: z.infer<typeof FormSchema>) {
+    toast.success(t.contact.sentToast);
+    form.reset();
   }
 
   return (
     <div className="">
-      <div className="bg-gradient-to-b from-primary-lighter  to-white lg:h-[600px]">
+      <div className="bg-gradient-to-b from-primary-lighter to-white lg:h-[600px]">
         <div className="px-6 md:max-w-3xl max-w-sm lg:max-w-5xl xl:max-w-7xl mx-auto w-full flex flex-col items-center justify-center h-full">
           <Title
-            label="Tầm nhìn của chúng tôi"
-            title="Chúng tôi hình dung một thế giới mà bất kỳ ai, ở bất kỳ đâu cũng có khả năng thay đổi cuộc sống của mình thông qua việc học."
+            label={t.contact.visionLabel}
+            title={t.contact.visionTitle}
             subTitle=""
             containerClass="w-[100%] lg:pt-0 pt-20"
           />
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-8 mt-8 lg:mt-16">
-            {CONTACT.map((item) => (
+            {CONTACT.map((item, idx) => (
               <div
                 key={item.title}
                 className="p-10 rounded-2xl bg-white flex items-start gap-8"
               >
                 <div className="flex-1">
-                  <div className="font-bold text-2xl">{item.title}</div>
+                  <div className="font-bold text-2xl">
+                    {idx === 2 ? t.contact.addressTitle : item.title}
+                  </div>
                   <div className="text-secondary mt-2">{item.subTitle}</div>
                 </div>
                 {item.icon}
@@ -81,31 +87,36 @@ function ContactPage() {
           <div className="w-full lg:w-1/2">
             <Image
               src="/images/instructor/gv-1.jpg"
-              alt="Girl"
+              alt="AI Study Hub"
               width={1000}
               height={1000}
               className="w-full h-full object-cover rounded-2xl"
             />
           </div>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="w-full lg:w-1/2 box-shadow-component rounded-2xl p-12 flex flex-col gap-6 lg:gap-0 justify-between">
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            className="w-full lg:w-1/2 box-shadow-component rounded-2xl p-12 flex flex-col gap-6 lg:gap-0 justify-between"
+          >
             <div>
               <div className="bg-gradient-to-r from-primary-main to-secondary-main bg-clip-text text-transparent w-fit text-lg font-semibold">
-                Giáo dục cho mọi người
+                {t.contact.formBadge}
               </div>
               <div className="font-bold text-3xl leading-12 mt-2">
-                Liên hệ với chúng tôi để nhận khóa học miễn phí
+                {t.contact.formTitle}
               </div>
             </div>
-            <div
-              className="grid grid-cols-1 gap-4"
-            >
+            <div className="grid grid-cols-1 gap-4">
               <FormField
                 control={form.control}
                 name="name"
                 render={({ field, fieldState }) => (
                   <FormItem>
                     <FormControl>
-                      <Input invalid={fieldState.invalid} placeholder="Họ và tên" {...field} />
+                      <Input
+                        invalid={fieldState.invalid}
+                        placeholder={t.contact.namePlaceholder}
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -117,7 +128,11 @@ function ContactPage() {
                 render={({ field, fieldState }) => (
                   <FormItem>
                     <FormControl>
-                      <Input invalid={fieldState.invalid} placeholder="Email" {...field} />
+                      <Input
+                        invalid={fieldState.invalid}
+                        placeholder={t.contact.emailPlaceholder}
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -129,7 +144,11 @@ function ContactPage() {
                 render={({ field, fieldState }) => (
                   <FormItem>
                     <FormControl>
-                      <Input invalid={fieldState.invalid} placeholder="Chủ đề" {...field} />
+                      <Input
+                        invalid={fieldState.invalid}
+                        placeholder={t.contact.topicPlaceholder}
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -141,18 +160,22 @@ function ContactPage() {
                 render={({ field, fieldState }) => (
                   <FormItem>
                     <FormControl>
-                      <Textarea invalid={fieldState.invalid} placeholder="Tin nhắn" {...field} />
+                      <Textarea
+                        invalid={fieldState.invalid}
+                        placeholder={t.contact.messagePlaceholder}
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
             </div>
-            <Button className="h-12" type="submit">
+            <Button className="h-12 cursor-pointer" type="submit">
               <span className="font-bold text-[#FFFFFF]">
-                Nhận ngay
+                {t.contact.submitBtn}
               </span>
-              <ArrowRight size={24} color="white"/>
+              <ArrowRight size={24} color="white" />
             </Button>
           </form>
         </div>

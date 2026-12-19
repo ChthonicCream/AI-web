@@ -23,6 +23,7 @@ import { useLoginGoogleMain } from "@/hooks/queries/auth/useLogin";
 import Link from "next/link";
 import { Routes } from "@/lib/routes/routes";
 import { TurnstileWidget } from "@/components/auth/TurnstileWidget";
+import { useT } from "@/lib/i18n/dictionary";
 
 const registerSchema = z.object({
   name: z.string().min(1, "Tên không được để trống"),
@@ -42,6 +43,7 @@ const inputClassName =
   "h-[54px] w-full rounded-[10px] border border-[rgba(145,158,171,0.32)] px-3.5 text-base leading-6 placeholder:text-text-disabled focus-visible:border-primary-main focus-visible:ring-primary-main/20";
 
 function RegisterPage() {
+  const { t } = useT();
   const { mutate: register, isPending, error } = useRegister();
   const [showPassword, setShowPassword] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
@@ -111,16 +113,16 @@ function RegisterPage() {
     <div className="flex w-full flex-col items-center gap-10">
       <div className="flex w-full flex-col items-center gap-2 text-center">
         <h1 className="text-[32px] font-normal leading-[48px] text-text-primary">
-          Đăng ký
+          {t.authExtra.registerTitle}
         </h1>
         <p className="flex flex-wrap items-center justify-center gap-1 text-sm leading-[22px]">
-          <span className="text-text-primary">Bạn đã có tài khoản?</span>
+          <span className="text-text-primary">{t.authExtra.hasAccount}</span>
           <button
             type="button"
             onClick={() => router.push(Routes.login)}
             className="cursor-pointer text-sm font-semibold leading-[22px] text-primary-main hover:underline"
           >
-            Đăng nhập
+            {t.nav.login}
           </button>
         </p>
       </div>
@@ -147,7 +149,7 @@ function RegisterPage() {
                   <FormControl>
                     <Input
                       type="text"
-                      placeholder="Họ và tên"
+                      placeholder={t.authExtra.registerNamePlaceholder}
                       className={inputClassName}
                       disabled={isPending || isPendingGoogle}
                       {...field}
@@ -214,20 +216,20 @@ function RegisterPage() {
             />
 
             <div className="text-center text-xs leading-5 text-text-secondary">
-              <div>Bằng cách đăng ký, tôi đồng ý với</div>
+              <div>{t.authExtra.agreePrefix}</div>
               <div className="mt-1 flex flex-wrap items-center justify-center gap-1">
                 <Link
                   href={Routes.termOfUse}
                   className="underline hover:text-primary-main"
                 >
-                  Điều khoản dịch vụ
+                  {t.authExtra.termsLink}
                 </Link>
-                <span>và</span>
+                <span>{t.authExtra.and}</span>
                 <Link
                   href={Routes.policy}
                   className="underline hover:text-primary-main"
                 >
-                  Chính sách bảo mật
+                  {t.authExtra.privacyLink}
                 </Link>
               </div>
             </div>
@@ -242,10 +244,10 @@ function RegisterPage() {
                 {isPending ? (
                   <>
                     <Loader2 className="mr-2 size-4 animate-spin" />
-                    Đang tạo tài khoản...
+                    {t.authExtra.registering}
                   </>
                 ) : (
-                  "Tạo tài khoản"
+                  t.authExtra.registerSubmit
                 )}
               </Button>
 

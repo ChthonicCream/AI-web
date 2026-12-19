@@ -18,6 +18,7 @@ import { useRouter } from "next/navigation";
 import { useForgotPassword } from "@/hooks/queries/auth/useForgotPassword";
 import { Routes } from "@/lib/routes/routes";
 import { TurnstileWidget } from "@/components/auth/TurnstileWidget";
+import { useT } from "@/lib/i18n/dictionary";
 
 const forgotSchema = z.object({
   email: z
@@ -32,6 +33,7 @@ const inputClassName =
   "h-[54px] w-full rounded-[10px] border border-[rgba(145,158,171,0.32)] px-3.5 text-base leading-6 placeholder:text-text-disabled focus-visible:border-primary-main focus-visible:ring-primary-main/20";
 
 function ForgotPasswordPage() {
+  const { t } = useT();
   const { mutate: forgotPassword, isPending, error } = useForgotPassword();
   const [turnstileToken, setTurnstileToken] = React.useState("");
   const router = useRouter();
@@ -54,11 +56,10 @@ function ForgotPasswordPage() {
     <div className="flex w-full flex-col items-center gap-10">
       <div className="flex w-full flex-col items-center gap-4 text-center">
         <h1 className="text-[32px] font-normal leading-[48px] text-text-primary">
-          Quên mật khẩu
+          {t.authExtra.forgotTitle}
         </h1>
         <p className="text-sm leading-[22px] text-text-secondary">
-          Vui lòng nhập địa chỉ email được liên kết với tài khoản của bạn và
-          chúng tôi sẽ gửi cho bạn liên kết để đặt lại mật khẩu.
+          {t.authExtra.forgotSubtitle}
         </p>
       </div>
 
@@ -105,7 +106,7 @@ function ForgotPasswordPage() {
                 Đang gửi yêu cầu...
               </>
             ) : (
-              "Gửi yêu cầu"
+              t.authExtra.forgotSubmit
             )}
           </Button>
         </form>
@@ -118,7 +119,7 @@ function ForgotPasswordPage() {
         disabled={isPending}
       >
         <span>←</span>
-        Quay lại đăng nhập
+        {t.authExtra.backToLogin}
       </button>
     </div>
   );
