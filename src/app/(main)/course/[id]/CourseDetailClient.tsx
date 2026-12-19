@@ -271,47 +271,50 @@ export default function CourseDetailPage() {
         reviewSummaryData={reviewSummaryData}
       />
 
-      <CourseSidebar
-        enrolled={enrollmentsCheck?.enrolled}
-        courseDetail={courseDetail}
-        onCheckoutCourse={handleCheckoutCourse}
-        handlePushToCart={handlePushToCart}
-        handleLearn={handleLearn}
-      />
-
       {/* Course Content */}
       <div className="container mx-auto px-4 py-8">
-        <div className="flex flex-col lg:flex-row gap-8">
+        <div className="flex flex-col lg:flex-row items-start gap-8">
+          {/* Sidebar */}
+          <div className="w-full lg:w-1/3 order-1 lg:order-2">
+            <CourseSidebar
+              enrolled={enrollmentsCheck?.enrolled}
+              courseDetail={courseDetail}
+              onCheckoutCourse={handleCheckoutCourse}
+              handlePushToCart={handlePushToCart}
+              handleLearn={handleLearn}
+            />
+          </div>
+
           {/* Main Content */}
-          <div className="lg:w-2/3">
+          <div className="w-full lg:w-2/3 order-2 lg:order-1 min-w-0">
             {/* Tabs */}
-            <div className="sm:sticky top-[64px] lg:top-[72px] z-40 flex flex-wrap gap-2 mb-8 bg-white/80 backdrop-blur supports-[backdrop-filter]:bg-white/60 py-4">
+            <div className="sm:sticky top-[64px] lg:top-[72px] z-30 flex flex-wrap gap-2 mb-6 bg-white/95 backdrop-blur py-3 border-b border-gray-100">
               <button
-                className={`px-8 py-3 font-medium rounded-full ${activeTab === "overview" ? "bg-primary-main text-white" : "bg-[#F4F6F8] text-gray-500 hover:bg-gray-200"}`}
+                className={`px-4 py-2 text-sm font-medium rounded-full cursor-pointer transition-colors ${activeTab === "overview" ? "bg-primary-main text-white" : "bg-[#F4F6F8] text-gray-600 hover:bg-gray-200"}`}
                 onClick={() => scrollToSection("overview")}
               >
                 {t.courseDetail.tabOverview}
               </button>
               <button
-                className={`px-8 py-3 font-medium rounded-full ${activeTab === "content" ? "bg-primary-main text-white" : "bg-[#F4F6F8] text-gray-500 hover:bg-gray-200"}`}
+                className={`px-4 py-2 text-sm font-medium rounded-full cursor-pointer transition-colors ${activeTab === "content" ? "bg-primary-main text-white" : "bg-[#F4F6F8] text-gray-600 hover:bg-gray-200"}`}
                 onClick={() => scrollToSection("content")}
               >
                 {t.courseDetail.tabContent}
               </button>
               <button
-                className={`px-8 py-3 font-medium rounded-full ${activeTab === "details" ? "bg-primary-main text-white" : "bg-[#F4F6F8] text-gray-500 hover:bg-gray-200"}`}
+                className={`px-4 py-2 text-sm font-medium rounded-full cursor-pointer transition-colors ${activeTab === "details" ? "bg-primary-main text-white" : "bg-[#F4F6F8] text-gray-600 hover:bg-gray-200"}`}
                 onClick={() => scrollToSection("details")}
               >
                 {t.courseDetail.tabDetails}
               </button>
               <button
-                className={`px-8 py-3 font-medium rounded-full ${activeTab === "instructor" ? "bg-primary-main text-white" : "bg-[#F4F6F8] text-gray-500 hover:bg-gray-200"}`}
+                className={`px-4 py-2 text-sm font-medium rounded-full cursor-pointer transition-colors ${activeTab === "instructor" ? "bg-primary-main text-white" : "bg-[#F4F6F8] text-gray-600 hover:bg-gray-200"}`}
                 onClick={() => scrollToSection("instructor")}
               >
                 {t.courseDetail.tabInstructor}
               </button>
               <button
-                className={`px-8 py-3 font-medium rounded-full ${activeTab === "reviews" ? "bg-primary-main text-white" : "bg-[#F4F6F8] text-gray-500 hover:bg-gray-200"}`}
+                className={`px-4 py-2 text-sm font-medium rounded-full cursor-pointer transition-colors ${activeTab === "reviews" ? "bg-primary-main text-white" : "bg-[#F4F6F8] text-gray-600 hover:bg-gray-200"}`}
                 onClick={() => scrollToSection("reviews")}
               >
                 {t.courseDetail.tabReviews}
@@ -319,11 +322,11 @@ export default function CourseDetailPage() {
             </div>
 
             {/* Tab Content */}
-            <div ref={overviewRef}>
+            <div ref={overviewRef} className="scroll-mt-36">
               <CourseOverview courseDetail={courseDetail.overview} />
             </div>
 
-            <div ref={contentRef}>
+            <div ref={contentRef} className="scroll-mt-36">
               <CourseContent
                 enrolled={enrollmentsCheck?.enrolled}
                 moduleData={moduleData}
@@ -331,18 +334,18 @@ export default function CourseDetailPage() {
               />
             </div>
 
-            <div ref={detailsRef}>
+            <div ref={detailsRef} className="scroll-mt-36">
               <CourseDetails courseDetail={courseDetail} />
             </div>
 
-            <div ref={instructorRef}>
+            <div ref={instructorRef} className="scroll-mt-36">
               <CourseInstructor
                 courseDetail={courseDetail}
                 instructorProfileData={instructorProfileData}
               />
             </div>
 
-            <div ref={reviewsRef}>
+            <div ref={reviewsRef} className="scroll-mt-36">
               <CourseReviews
                 courseDetail={courseDetail}
                 reviewData={reviewData as any}

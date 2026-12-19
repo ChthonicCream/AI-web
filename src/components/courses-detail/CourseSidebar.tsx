@@ -39,22 +39,22 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
   const [showMoreCardProduct, setShowMoreCardProduct] = useState(false);
 
   return (
-    <div className="lg:w-1/4 block md:fixed right-[5%] top-[10%] h-full">
-      <div className="bg-white rounded-lg shadow-lg p-6 border border-gray-200">
-        <div className="w-full h-[250px] relative rounded-lg overflow-hidden mb-8 bg-slate-100">
+    <div className="w-full lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+      <div className="bg-white rounded-2xl shadow-lg p-5 border border-gray-200">
+        <div className="w-full aspect-video relative rounded-xl overflow-hidden mb-4 bg-slate-900">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={courseDetail.thumbnail || "/images/courses/ai-fundamentals-english.svg"}
             alt={courseDetail.title}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-contain"
           />
         </div>
-        <div className="text-primary-main font-semibold mb-1">
+        <div className="text-primary-main text-sm font-semibold mb-1">
           {courseDetail.category.title}
         </div>
-        <h2 className="text-xl font-bold mb-4">{courseDetail.title}</h2>
+        <h2 className="text-lg font-bold leading-snug mb-3">{courseDetail.title}</h2>
 
-        <div className="flex items-center mb-4">
+        <div className="flex items-center text-sm mb-3">
           <div className="flex items-center">
             <span className="text-yellow-400">★</span>
             <span className="ml-1 text-gray-700">
@@ -72,9 +72,9 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
         {(courseDetail.discountedPrice === 0 &&
           courseDetail.regularPrice === 0) ||
         courseDetail.isFree ? (
-            <div className="text-2xl font-bold text-primary-main mb-6">{t.courseSidebar.free}</div>
+            <div className="text-2xl font-bold text-primary-main mb-4">{t.courseSidebar.free}</div>
         ) : (
-          <div className="flex items-center mb-6">
+          <div className="flex items-center mb-4">
             <div className="text-2xl font-bold text-primary-main">
               {(
                 courseDetail.discountedPrice || courseDetail.regularPrice
