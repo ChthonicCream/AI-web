@@ -405,7 +405,14 @@ export function LessonClient() {
           </>
         )}
       </div>
-      <AIHelperModal open={isAIHelperOpen} setOpen={setIsAIHelperOpen} />
+      <AIHelperModal
+        open={isAIHelperOpen}
+        setOpen={setIsAIHelperOpen}
+        courseId={courseDetail?.id}
+        courseTitle={courseDetail?.title}
+        lessonId={activeLessonId}
+        lessonTitle={currentLesson?.title}
+      />
     </div>
   );
 }

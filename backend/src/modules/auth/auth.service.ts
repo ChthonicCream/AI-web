@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -8,10 +9,30 @@ import {
 import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import * as bcrypt from "bcryptjs";
-import { randomBytes, randomInt, timingSafeEqual } from "crypto";
+import { createHash, randomBytes, randomInt, timingSafeEqual } from "crypto";
 import { PrismaService } from "../../prisma/prisma.service";
 import { sanitizeUser } from "../../common/mappers";
 import { getJwtSecret } from "../../common/auth.guard";
+
+export const REFRESH_COOKIE_NAME = "aish_refresh";
+const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+function hashSecretToken(raw: string): string {
+  return createHash("sha256").update(raw).digest("hex");
+}
+
+function parseCookieHeader(header: string | undefined, name: string): string | null {
+  if (!header) return null;
+  for (const part of header.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    const k = part.slice(0, idx).trim();
+    if (k === name) {
+      return decodeURIComponent(part.slice(idx + 1).trim());
+    }
+  }
+  return null;
+}
 
 @Injectable()
 export class AuthService {
@@ -21,14 +42,297 @@ export class AuthService {
     private readonly configService: ConfigService,
   ) {}
 
-  private signToken(user: { id: string; email: string; type: string }): string {
+  private signToken(user: {
+    id: string;
+    email: string;
+    type: string;
+    tokenVersion?: number;
+  }): string {
     return this.jwtService.sign(
-      { sub: user.id, email: user.email, type: user.type },
+      {
+        sub: user.id,
+        email: user.email,
+        type: user.type,
+        tv: user.tokenVersion ?? 0,
+      },
       {
         secret: getJwtSecret(this.configService),
         expiresIn: (this.configService.get<string>("JWT_EXPIRES_IN") || "7d") as any,
       },
     );
+  }
+
+  private buildRefreshCookie(
+    rawToken: string,
+    maxAgeSec: number,
+    req?: any,
+  ): string {
+    const parts = [
+      `${REFRESH_COOKIE_NAME}=${encodeURIComponent(rawToken)}`,
+      "HttpOnly",
+      "Path=/",
+      `Max-Age=${maxAgeSec}`,
+      "SameSite=Lax",
+    ];
+    const host = String(req?.hostname || req?.headers?.host || "").toLowerCase();
+    const isHttps =
+      Boolean(req?.secure) ||
+      String(req?.headers?.["x-forwarded-proto"] || "").includes("https") ||
+      host.includes("ai-hub.ap.vn");
+    if (isHttps) parts.push("Secure");
+    if (host.endsWith("ai-hub.ap.vn")) parts.push("Domain=.ai-hub.ap.vn");
+    return parts.join("; ");
+  }
+
+  async issueSession(user: any, res?: any, req?: any) {
+    let tokenVersion = user?.tokenVersion;
+    if (typeof tokenVersion !== "number" && user?.id) {
+      const dbUser = await this.prisma.user.findUnique({
+        where: { id: user.id },
+        select: { tokenVersion: true },
+      });
+      tokenVersion = dbUser?.tokenVersion ?? 0;
+    }
+    if (res && typeof res.setHeader === "function") {
+      const rawRefresh = randomBytes(32).toString("hex");
+      await this.prisma.refreshToken.create({
+        data: {
+          userId: user.id,
+          tokenHash: hashSecretToken(rawRefresh),
+          expiresAt: new Date(Date.now() + REFRESH_TTL_MS),
+        },
+      });
+      res.setHeader(
+        "Set-Cookie",
+        this.buildRefreshCookie(rawRefresh, Math.floor(REFRESH_TTL_MS / 1000), req),
+      );
+    }
+    return {
+      user: sanitizeUser(user),
+      accessToken: this.signToken({
+        id: user.id,
+        email: user.email,
+        type: user.type,
+        tokenVersion: tokenVersion ?? 0,
+      }),
+    };
+  }
+
+  async refreshSession(req: any, res?: any) {
+    const raw = parseCookieHeader(req?.headers?.cookie, REFRESH_COOKIE_NAME);
+    if (!raw) {
+      throw new UnauthorizedException("Missing refresh token");
+    }
+    const tokenHash = hashSecretToken(raw);
+    const existing = await this.prisma.refreshToken.findUnique({
+      where: { tokenHash },
+      include: { user: true },
+    });
+    if (
+      !existing ||
+      existing.revokedAt ||
+      existing.expiresAt < new Date() ||
+      !existing.user ||
+      existing.user.deletedAt
+    ) {
+      if (res && typeof res.setHeader === "function") {
+        res.setHeader("Set-Cookie", this.buildRefreshCookie("", 0, req));
+      }
+      throw new UnauthorizedException("Invalid or expired refresh token");
+    }
+    await this.prisma.refreshToken.update({
+      where: { id: existing.id },
+      data: { revokedAt: new Date() },
+    });
+    return this.issueSession(existing.user, res, req);
+  }
+
+  async logoutSession(userId: string | undefined, req: any, res?: any) {
+    const raw = parseCookieHeader(req?.headers?.cookie, REFRESH_COOKIE_NAME);
+    if (raw) {
+      await this.prisma.refreshToken.updateMany({
+        where: { tokenHash: hashSecretToken(raw), revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    }
+    if (userId && userId !== "system-admin") {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { tokenVersion: { increment: 1 } },
+      }).catch(() => {});
+    }
+    if (res && typeof res.setHeader === "function") {
+      res.setHeader("Set-Cookie", this.buildRefreshCookie("", 0, req));
+    }
+    return { ok: true };
+  }
+
+  async logoutAllSessions(userId: string, req: any, res?: any) {
+    if (userId && userId !== "system-admin") {
+      await Promise.all([
+        this.prisma.refreshToken.updateMany({
+          where: { userId, revokedAt: null },
+          data: { revokedAt: new Date() },
+        }),
+        this.prisma.user.update({
+          where: { id: userId },
+          data: { tokenVersion: { increment: 1 } },
+        }),
+      ]);
+    }
+    if (res && typeof res.setHeader === "function") {
+      res.setHeader("Set-Cookie", this.buildRefreshCookie("", 0, req));
+    }
+    return { ok: true };
+  }
+
+  getTurnstileConfig() {
+    const siteKey = this.configService.get<string>("TURNSTILE_SITE_KEY")?.trim() || "";
+    const secret =
+      this.configService.get<string>("TURNSTILE_SECRET")?.trim() ||
+      this.configService.get<string>("TURNSTILE_SECRET_KEY")?.trim() ||
+      "";
+    const enabled = Boolean(siteKey && secret);
+    return { enabled, siteKey: enabled ? siteKey : "" };
+  }
+
+  async verifyTurnstile(
+    token: string | undefined,
+    expectedAction: string,
+    clientIp?: string,
+  ): Promise<void> {
+    const { enabled } = this.getTurnstileConfig();
+    if (!enabled) return;
+
+    const secret =
+      this.configService.get<string>("TURNSTILE_SECRET")?.trim() ||
+      this.configService.get<string>("TURNSTILE_SECRET_KEY")?.trim() ||
+      "";
+    const configuredHosts = (this.configService.get<string>("TURNSTILE_HOSTNAMES") || "")
+      .split(",")
+      .map((h) => h.trim())
+      .filter(Boolean);
+    if (configuredHosts.length === 0) {
+      const publicWeb =
+        this.configService.get<string>("PUBLIC_WEB_URL") || "https://ai-hub.ap.vn";
+      try {
+        configuredHosts.push(new URL(publicWeb).hostname);
+      } catch {
+        configuredHosts.push("ai-hub.ap.vn");
+      }
+    }
+    const expectedHostnames = new Set(configuredHosts);
+
+    if (typeof token !== "string" || token.length === 0 || token.length > 2048) {
+      throw new ForbiddenException("Bot verification required");
+    }
+
+    let result: any;
+    try {
+      const r = await fetch(
+        "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          signal: AbortSignal.timeout(10_000),
+          body: new URLSearchParams({
+            secret,
+            response: token,
+            ...(clientIp ? { remoteip: clientIp } : {}),
+          }),
+        },
+      );
+      if (!r.ok) throw new Error(`siteverify ${r.status}`);
+      result = await r.json();
+    } catch {
+      throw new ForbiddenException("Bot verification failed");
+    }
+
+    if (
+      !result?.success ||
+      result.action !== expectedAction ||
+      !expectedHostnames.has(result.hostname)
+    ) {
+      throw new ForbiddenException("Bot verification failed");
+    }
+  }
+
+  async requestMagicLink(rawEmail: string) {
+    const email = String(rawEmail || "").trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new BadRequestException("Valid email is required");
+    }
+
+    const rawToken = randomBytes(24).toString("hex");
+    const tokenHash = hashSecretToken(rawToken);
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+    let user = await this.prisma.user.findUnique({ where: { email } });
+    if (!user) {
+      const baseUsername = email.split("@")[0].replace(/[^a-zA-Z0-9_]/g, "");
+      user = await this.prisma.user.create({
+        data: {
+          email,
+          username: `${baseUsername}_${Date.now().toString().slice(-4)}`,
+          fullName: email.split("@")[0],
+          magicLinkToken: tokenHash,
+          magicLinkExpiresAt: expiresAt,
+          isEmailVerified: false,
+          type: "learner",
+        },
+      });
+    } else {
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { magicLinkToken: tokenHash, magicLinkExpiresAt: expiresAt },
+      });
+    }
+
+    const siteUrl = (
+      this.configService.get<string>("PUBLIC_WEB_URL") || "https://ai-hub.ap.vn"
+    ).replace(/\/$/, "");
+    const link = `${siteUrl}/magic-link?token=${encodeURIComponent(rawToken)}`;
+    const emailSent = await this.sendEmailViaResend(
+      email,
+      "Sign in to AI Study Hub / Đăng nhập nhanh AI Study Hub",
+      `<div style="font-family:sans-serif;max-width:480px;margin:auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
+        <h2 style="color:#0f172a;">AI Study Hub Magic Link</h2>
+        <p style="color:#334155;">Click below to sign in (expires in 15 minutes):</p>
+        <p style="margin:24px 0;"><a href="${link}" style="background:#0284c7;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:700;">Sign In Now</a></p>
+        <p style="color:#64748b;font-size:13px;">Nếu bạn không yêu cầu liên kết này, vui lòng bỏ qua email này.</p>
+      </div>`,
+    );
+
+    return {
+      ok: true,
+      emailSent,
+      message: emailSent
+        ? "Magic sign-in link sent to your email."
+        : "Email delivery provider is not configured on the server yet.",
+    };
+  }
+
+  async verifyMagicLink(rawToken: string, res?: any, req?: any) {
+    const token = String(rawToken || "").trim();
+    if (!token) {
+      throw new BadRequestException("Missing magic link token");
+    }
+    const tokenHash = hashSecretToken(token);
+    const user = await this.prisma.user.findFirst({
+      where: { magicLinkToken: tokenHash },
+    });
+    if (!user || !user.magicLinkExpiresAt || user.magicLinkExpiresAt < new Date()) {
+      throw new UnauthorizedException("Invalid or expired magic link");
+    }
+    const updated = await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        magicLinkToken: null,
+        magicLinkExpiresAt: null,
+        isEmailVerified: true,
+      },
+    });
+    return this.issueSession(updated, res, req);
   }
 
   private async sendEmailViaResend(to: string, subject: string, html: string): Promise<boolean> {

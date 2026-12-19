@@ -17,6 +17,7 @@ import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useForgotPassword } from "@/hooks/queries/auth/useForgotPassword";
 import { Routes } from "@/lib/routes/routes";
+import { TurnstileWidget } from "@/components/auth/TurnstileWidget";
 
 const forgotSchema = z.object({
   email: z
@@ -32,6 +33,7 @@ const inputClassName =
 
 function ForgotPasswordPage() {
   const { mutate: forgotPassword, isPending, error } = useForgotPassword();
+  const [turnstileToken, setTurnstileToken] = React.useState("");
   const router = useRouter();
 
   const form = useForm<ForgotPasswordFormData>({
@@ -42,7 +44,10 @@ function ForgotPasswordPage() {
   });
 
   const onSubmit = (data: ForgotPasswordFormData) => {
-    forgotPassword(data);
+    forgotPassword({
+      ...data,
+      ...(turnstileToken ? { turnstileToken } : {}),
+    } as any);
   };
 
   return (
@@ -88,6 +93,7 @@ function ForgotPasswordPage() {
             )}
           />
 
+          <TurnstileWidget action="forgot-password" onToken={setTurnstileToken} />
           <Button
             type="submit"
             disabled={isPending}

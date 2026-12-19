@@ -6,7 +6,7 @@ AI Study Hub là nền tảng quản lý học tập (LMS) và thực hành lậ
 
 > 🎯 "Làm chủ công nghệ AI & lập trình từ sớm – Học qua thực hành, sáng tạo qua dự án!"
 
-## [LINK-WEBSITE](https://ai-web-eight-swart.vercel.app/)
+## [LINK-WEBSITE](https://ai-hub.ap.vn/)
 
 ## [LINK-DEMO](#) <!-- TODO: Thay # bằng link video demo -->
 

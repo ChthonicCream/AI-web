@@ -36,17 +36,15 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
 }) => {
   const [showMoreCardProduct, setShowMoreCardProduct] = useState(false);
 
-  console.log("courseDetail00asdas", courseDetail);
-
   return (
     <div className="lg:w-1/4 block md:fixed right-[5%] top-[10%] h-full">
       <div className="bg-white rounded-lg shadow-lg p-6 border border-gray-200">
-        <div className="w-full h-[250px] relative rounded-lg overflow-hidden mb-8">
-          <Image
-            src={courseDetail.thumbnail}
+        <div className="w-full h-[250px] relative rounded-lg overflow-hidden mb-8 bg-slate-100">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={courseDetail.thumbnail || "/images/courses/ai-fundamentals-english.svg"}
             alt={courseDetail.title}
-            fill
-            style={{ objectFit: "cover" }}
+            className="w-full h-full object-cover"
           />
         </div>
         <div className="text-primary-main font-semibold mb-1">

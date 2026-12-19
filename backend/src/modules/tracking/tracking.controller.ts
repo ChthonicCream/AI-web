@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   NotFoundException,
   Param,
@@ -8,15 +9,33 @@ import {
   Sse,
   UseGuards,
 } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { randomBytes } from "crypto";
 import { Observable, of } from "rxjs";
 import { PrismaService } from "../../prisma/prisma.service";
 import { AuthUser, CurrentUser, JwtAuthGuard } from "../../common/auth.guard";
 
-@UseGuards(JwtAuthGuard)
+function stripHtml(html: string): string {
+  return (html || "")
+    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function generateCertificateCode(year = new Date().getFullYear()): string {
+  return `AISH-${year}-${randomBytes(4).toString("hex").toUpperCase()}`;
+}
+
 @Controller()
 export class TrackingController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly configService: ConfigService,
+  ) {}
 
+  @UseGuards(JwtAuthGuard)
   @Get("api/courses/:courseId/lessons/quizzes/:lessonId/attempts")
   async getQuizAttempts(
     @CurrentUser() user: AuthUser,
@@ -43,6 +62,7 @@ export class TrackingController {
     };
   }
 
+  @UseGuards(JwtAuthGuard)
   @Post("api/courses/:courseId/lessons/quizzes/:lessonId/attempts")
   async createQuizAttempt(
     @CurrentUser() user: AuthUser,
@@ -53,6 +73,7 @@ export class TrackingController {
     });
   }
 
+  @UseGuards(JwtAuthGuard)
   @Get("api/courses/:courseId/lessons/quizzes/:lessonId/attempts/:attemptId/answers")
   async getQuizAttemptAnswers(@Param("attemptId") attemptId: string) {
     const attempt = await this.prisma.quizAttempt.findUnique({
@@ -62,6 +83,7 @@ export class TrackingController {
     return attempt;
   }
 
+  @UseGuards(JwtAuthGuard)
   @Post("api/courses/:courseId/lessons/quizzes/:lessonId/attempts/:attemptId/submit")
   async submitQuizAttempt(
     @Param("lessonId") lessonId: string,
@@ -147,6 +169,7 @@ export class TrackingController {
     };
   }
 
+  @UseGuards(JwtAuthGuard)
   @Get("courses/:courseId/lessons/practice-submissions/:lessonId")
   async getPracticeSubmissions(
     @CurrentUser() user: AuthUser,
@@ -192,6 +215,7 @@ export class TrackingController {
     };
   }
 
+  @UseGuards(JwtAuthGuard)
   @Post("courses/:courseId/lessons/practice-submissions/:lessonId/code")
   submitPracticeCode(
     @CurrentUser() user: AuthUser,
@@ -218,6 +242,7 @@ export class TrackingController {
     });
   }
 
+  @UseGuards(JwtAuthGuard)
   @Post("courses/:courseId/lessons/practice-submissions/:lessonId/writing")
   submitPracticeWriting(
     @CurrentUser() user: AuthUser,
@@ -238,6 +263,7 @@ export class TrackingController {
     });
   }
 
+  @UseGuards(JwtAuthGuard)
   @Post("courses/:courseId/lessons/practice-submissions/:lessonId/file")
   submitPracticeFile(
     @CurrentUser() user: AuthUser,
@@ -301,6 +327,7 @@ export class TrackingController {
     };
   }
 
+  @UseGuards(JwtAuthGuard)
   @Get("courses/:courseId/progress")
   getCourseProgress(
     @CurrentUser() user: AuthUser,
@@ -309,22 +336,245 @@ export class TrackingController {
     return this.computeCourseProgress(user.id, courseId);
   }
 
+  @UseGuards(JwtAuthGuard)
   @Post("courses/:courseId/lessons/:lessonId/complete")
   async completeLesson(
     @CurrentUser() user: AuthUser,
     @Param("courseId") courseId: string,
     @Param("lessonId") lessonId: string,
+    @Body() body?: { completed?: boolean },
   ) {
-    await this.prisma.lessonProgress.upsert({
-      where: { userId_lessonId: { userId: user.id, lessonId } },
-      update: { completedAt: new Date() },
-      create: { userId: user.id, courseId, lessonId },
-    });
+    const shouldComplete = body?.completed !== false;
+    if (shouldComplete) {
+      await this.prisma.lessonProgress.upsert({
+        where: { userId_lessonId: { userId: user.id, lessonId } },
+        update: { completedAt: new Date() },
+        create: { userId: user.id, courseId, lessonId },
+      });
+    } else {
+      await this.prisma.lessonProgress.deleteMany({
+        where: { userId: user.id, lessonId },
+      });
+    }
     const summary = await this.computeCourseProgress(user.id, courseId);
     await this.prisma.enrollment.updateMany({
       where: { userId: user.id, productId: courseId, deletedAt: null },
       data: { completionRate: summary.completionRate },
     });
-    return { completed: true, ...summary };
+    return { completed: shouldComplete, ...summary };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get("courses/:courseId/certificate")
+  async getOrIssueCertificate(
+    @CurrentUser() user: AuthUser,
+    @Param("courseId") courseId: string,
+  ) {
+    const [progress, course, dbUser] = await Promise.all([
+      this.computeCourseProgress(user.id, courseId),
+      this.prisma.course.findUnique({ where: { id: courseId } }),
+      this.prisma.user.findUnique({ where: { id: user.id } }),
+    ]);
+    if (!course) throw new NotFoundException("Course not found");
+    if (
+      progress.completionRate < 100 &&
+      user.type !== "instructor" &&
+      user.type !== "admin"
+    ) {
+      throw new ForbiddenException(
+        "Complete 100% of lessons to earn a certificate",
+      );
+    }
+
+    const existing = await this.prisma.certificate.findUnique({
+      where: { userId_courseId: { userId: user.id, courseId } },
+    });
+    const cert =
+      existing ||
+      (await this.prisma.certificate.create({
+        data: {
+          code: generateCertificateCode(),
+          userId: user.id,
+          courseId,
+          learnerName: dbUser?.fullName || user.email || "Learner",
+          courseTitle: course.title,
+        },
+      }));
+
+    const siteUrl = (
+      this.configService.get<string>("PUBLIC_WEB_URL") || "https://ai-hub.ap.vn"
+    ).replace(/\/$/, "");
+    return {
+      ...cert,
+      verifyUrl: `${siteUrl}/verify/${cert.code}`,
+    };
+  }
+
+  @Get("certificates/verify/:code")
+  async verifyCertificate(@Param("code") code: string) {
+    const cert = await this.prisma.certificate.findUnique({
+      where: { code: code.trim().toUpperCase() },
+      include: { course: { select: { slug: true, title: true } } },
+    });
+    if (!cert) throw new NotFoundException("Certificate not found");
+    return {
+      valid: true,
+      code: cert.code,
+      learnerName: cert.learnerName,
+      courseTitle: cert.courseTitle,
+      courseSlug: cert.course?.slug || "",
+      issuedAt: cert.issuedAt,
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post("courses/:courseId/tutor")
+  async askStudyTutor(
+    @Param("courseId") courseId: string,
+    @Body()
+    body: {
+      question?: string;
+      lessonId?: string;
+      locale?: "vi" | "en";
+    },
+  ) {
+    const question = String(body?.question || "").trim();
+    const locale = body?.locale === "en" ? "en" : "vi";
+    if (!question) {
+      return {
+        answer:
+          locale === "en"
+            ? "Please ask a question about this course or lesson."
+            : "Vui lòng nhập câu hỏi về khóa học hoặc bài học này.",
+        citations: [],
+        grounded: true,
+        mode: "curriculum-rag",
+      };
+    }
+
+    const modules = await this.prisma.module.findMany({
+      where: { courseId, status: "PUBLISHED" },
+      orderBy: { order: "asc" },
+      include: {
+        lessons: {
+          where: { status: "PUBLISHED" },
+          orderBy: { order: "asc" },
+          select: {
+            id: true,
+            title: true,
+            htmlContent: true,
+            description: true,
+            shortDescription: true,
+          },
+        },
+      },
+    });
+
+    const tokens = question
+      .toLowerCase()
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter((w) => w.length >= 2);
+
+    const ranked = modules
+      .flatMap((m) =>
+        m.lessons.map((l) => {
+          const plain = stripHtml(
+            `${l.title} ${l.shortDescription} ${l.description} ${l.htmlContent || ""}`,
+          );
+          const lower = plain.toLowerCase();
+          let score = l.id === body?.lessonId ? 6 : 0;
+          for (const t of tokens) {
+            if (lower.includes(t)) score += 1;
+            if (l.title.toLowerCase().includes(t)) score += 2;
+          }
+          const snippet =
+            plain.slice(0, 420) + (plain.length > 420 ? "..." : "");
+          return {
+            lessonId: l.id,
+            title: l.title,
+            moduleTitle: m.title,
+            plain,
+            snippet,
+            score,
+          };
+        }),
+      )
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3);
+
+    const citations = ranked.map((r) => ({
+      lessonId: r.lessonId,
+      title: r.title,
+      moduleTitle: r.moduleTitle,
+      snippet: r.snippet,
+    }));
+
+    const geminiKey = this.configService.get<string>("GEMINI_API_KEY")?.trim();
+    if (geminiKey && ranked.length > 0) {
+      try {
+        const contextText = ranked
+          .map(
+            (r, idx) =>
+              `[${idx + 1}] ${r.moduleTitle} — ${r.title}\n${r.plain.slice(0, 1800)}`,
+          )
+          .join("\n\n");
+        const sysPrompt =
+          locale === "en"
+            ? "You are the AI Study Hub tutor. Answer concisely in English using Markdown, grounded ONLY in the provided course excerpts. Cite source numbers like [1], [2]."
+            : "Bạn là trợ lý học tập AI Study Hub. Hãy trả lời ngắn gọn, dễ hiểu bằng tiếng Việt (Markdown) CHỈ dựa trên trích đoạn bài học được cung cấp. Trích dẫn nguồn như [1], [2].";
+
+        const gRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(15_000),
+            body: JSON.stringify({
+              contents: [
+                {
+                  role: "user",
+                  parts: [
+                    {
+                      text: `${sysPrompt}\n\nCOURSE EXCERPTS:\n${contextText}\n\nQUESTION: ${question}`,
+                    },
+                  ],
+                },
+              ],
+            }),
+          },
+        );
+        if (gRes.ok) {
+          const gJson = (await gRes.json()) as any;
+          const answer =
+            gJson?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
+          if (answer) {
+            return { answer, citations, grounded: true, mode: "gemini-rag" };
+          }
+        }
+      } catch {
+        // Fallback to curriculum-rag answer below
+      }
+    }
+
+    const answer =
+      ranked.length === 0
+        ? locale === "en"
+          ? "No published lesson content was found for this course yet."
+          : "Khóa học này chưa có nội dung bài học nào được xuất bản."
+        : locale === "en"
+          ? `### Grounded Answer from Course Curriculum\n\n${ranked
+              .map(
+                (r, idx) =>
+                  `**[${idx + 1}] ${r.title}** _(${r.moduleTitle})_\n> ${r.snippet || "Lesson available in course curriculum."}`,
+              )
+              .join("\n\n")}\n\n💡 *Tip: Click any cited lesson below to review the full explanation and run examples in the Python Playground.*`
+          : `### Gợi ý trả lời từ nội dung khóa học\n\n${ranked
+              .map(
+                (r, idx) =>
+                  `**[${idx + 1}] ${r.title}** _(${r.moduleTitle})_\n> ${r.snippet || "Bài học có sẵn trong mục lục khóa học."}`,
+              )
+              .join("\n\n")}\n\n💡 *Mẹo: Xem các bài học trích dẫn bên dưới để đọc chi tiết và thực hành trực tiếp trong Python Playground.*`;
+
+    return { answer, citations, grounded: true, mode: "curriculum-rag" };
   }
 }

@@ -31,6 +31,7 @@ import { InstructorProfile, LearnerProfile } from "@/api/types/intructor.type";
 import { useCartStore } from "@/store/slices/cart.slice";
 import { Routes } from "@/lib/routes/routes";
 import { useT } from "@/lib/i18n/dictionary";
+import api from "@/api/api";
 
 export default function DashboardLayout({
   children,
@@ -515,6 +516,30 @@ export default function DashboardLayout({
                     Phê duyệt thanh toán
                   </span>
                 </Link>
+                <Link
+                  href="/dashboard/analytics"
+                  className={`flex items-center px-3 py-3 ${
+                    isActive("/dashboard/analytics")
+                      ? "text-blue-600 bg-[#2F57EF14]"
+                      : "text-gray-700 hover:bg-gray-50"
+                  } rounded-lg`}
+                >
+                  <FileText
+                    className="w-5 h-5 mr-3"
+                    color={
+                      isActive("/dashboard/analytics") ? "#155dfc" : "#364153"
+                    }
+                  />
+                  <span
+                    className={
+                      isActive("/dashboard/analytics")
+                        ? "font-medium text-blue-600"
+                        : ""
+                    }
+                  >
+                    Thống kê (CSV)
+                  </span>
+                </Link>
               </div>
             )}
 
@@ -552,7 +577,8 @@ export default function DashboardLayout({
                 <div
                   role="presentation"
                   onClick={() => {
-                    clearCart()
+                    api.post("/auth/logout").catch(() => {});
+                    clearCart();
                     logout();
                     router.push("/");
                   }}

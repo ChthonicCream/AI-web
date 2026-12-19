@@ -11,6 +11,9 @@ const RATE_LIMITED_PATHS = new Set([
   "/auth/request-password-reset",
   "/auth/otp/request",
   "/auth/otp/verify",
+  "/auth/magic-link/request",
+  "/auth/magic-link/verify",
+  "/auth/refresh",
 ]);
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_REQUESTS = 25;

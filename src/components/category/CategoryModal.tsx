@@ -124,12 +124,12 @@ const CategoryModal: React.FC<CategoryModalProps> = ({
             <div className="mt-2 text-sm text-gray-500">
               Xem trước:{" "}
               <a
-                href={`https://example.com/${formData.slug}`}
+                href={`https://ai-hub.ap.vn/course?category=${formData.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-blue-600 hover:underline"
               >
-                https://example.com/{formData.slug}
+                https://ai-hub.ap.vn/course?category={formData.slug}
               </a>
             </div>
           </div>

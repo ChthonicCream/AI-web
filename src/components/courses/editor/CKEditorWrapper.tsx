@@ -1,12 +1,18 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/text-area";
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import type { CKEditor as CKEditorType, EditorErrorDetails } from "@ckeditor/ckeditor5-react";
-import type { ClassicEditor as ClassicEditorType, EventInfo } from "ckeditor5";
-import "./index.css";
-import ThisCustomUploadAdapterPlugin from "@/components/courses/editor/UploadImageAdaptor";
+import React, { useRef, useState } from "react";
+import {
+  Bold,
+  Code2,
+  Eye,
+  Heading2,
+  Italic,
+  Link2,
+  List,
+  PenLine,
+  Quote,
+} from "lucide-react";
+import { RichContent } from "@/components/ui/rich-content";
 
 interface CKEditorWrapperProps {
   value: string;
@@ -15,196 +21,150 @@ interface CKEditorWrapperProps {
   disabled?: boolean;
 }
 
-type CKEditorComponent = React.ComponentType<
-  React.ComponentProps<typeof CKEditorType<ClassicEditorType>>
->;
-
+/**
+ * Lightweight, zero-dependency HTML/Markdown editor replacing CKEditor 5
+ * (eliminates ckeditor-duplicated-modules runtime errors in Next.js bundles).
+ */
 const CKEditorWrapper: React.FC<CKEditorWrapperProps> = ({
   value,
   onChange,
   placeholder = "Nhập nội dung...",
-  disabled,
+  disabled = false,
 }) => {
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [isClient, setIsClient] = useState(false);
-  const editorRef = useRef<ClassicEditorType | null>(null);
-  const CKEditorRef = useRef<CKEditorComponent | null>(null);
-  const ClassicEditorRef = useRef<typeof ClassicEditorType | null>(null);
-  const pluginsRef = useRef<any[]>([]);
+  const [tab, setTab] = useState<"write" | "preview">("write");
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
-
-  const loadCKEditor = useCallback(async (isCancelled: () => boolean) => {
-    try {
-      const [ckeditorReact, ckeditor5] = await Promise.all([
-        import("@ckeditor/ckeditor5-react"),
-        import("ckeditor5"),
-      ]);
-
-      if (isCancelled()) return;
-
-      CKEditorRef.current =
-        ckeditorReact.CKEditor as unknown as CKEditorComponent;
-      ClassicEditorRef.current = ckeditor5.ClassicEditor;
-      pluginsRef.current = [
-        ckeditor5.Essentials,
-        ckeditor5.Paragraph,
-        ckeditor5.Bold,
-        ckeditor5.Italic,
-        ckeditor5.Heading,
-        ckeditor5.Link,
-        ckeditor5.BlockQuote,
-        ckeditor5.CodeBlock,
-        ckeditor5.Image,
-        ckeditor5.ImageToolbar,
-        ckeditor5.ImageUpload,
-        ckeditor5.ImageInsert,
-        ckeditor5.List,
-        ckeditor5.Undo,
-      ];
-
-      setIsLoaded(true);
-      setError(null);
-    } catch (err) {
-      console.error("Failed to load CKEditor:", err);
-      if (!isCancelled()) {
-        setError("Không thể tải trình soạn thảo");
-      }
+  const wrapSelection = (before: string, after: string, fallback: string) => {
+    const el = textareaRef.current;
+    const current = value || "";
+    if (!el) {
+      onChange(`${current}${before}${fallback}${after}`);
+      return;
     }
-  }, []);
-
-  useEffect(() => {
-    if (!isClient) return;
-
-    let isMounted = true;
-    loadCKEditor(() => !isMounted);
-
-    return () => {
-      isMounted = false;
-    };
-  }, [isClient, loadCKEditor]);
-
-  const handleRetry = () => {
-    setError(null);
-    setIsLoaded(false);
-    loadCKEditor(() => false);
+    const start = el.selectionStart ?? current.length;
+    const end = el.selectionEnd ?? current.length;
+    const selected = current.slice(start, end) || fallback;
+    const next =
+      current.slice(0, start) + before + selected + after + current.slice(end);
+    onChange(next);
+    requestAnimationFrame(() => {
+      el.focus();
+      const cursorStart = start + before.length;
+      const cursorEnd = cursorStart + selected.length;
+      el.setSelectionRange(cursorStart, cursorEnd);
+    });
   };
 
-  if (!isClient) {
-    return (
-      <div className="border border-gray-300 rounded-lg p-4 text-center">
-        <p className="text-sm text-gray-600">Đang khởi tạo...</p>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="border border-red-300 rounded p-4 bg-red-50">
-        <p className="text-red-600 mb-2 text-sm">{error}</p>
-        <div className="flex gap-2 justify-center mb-4">
-          <Button variant="outline" size="sm" onClick={handleRetry}>
-            Thử lại
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => window.location.reload()}
-          >
-            Tải lại trang
-          </Button>
-        </div>
-        <div>
-          <p className="text-xs mb-2 block text-gray-600">
-            Sử dụng trình soạn thảo đơn giản:
-          </p>
-          <Textarea
-            value={value}
-            onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
-              onChange(e.target.value)
-            }
-            rows={8}
-            className="w-full"
-            placeholder={placeholder}
-          />
-        </div>
-      </div>
-    );
-  }
-
-  if (!isLoaded || !CKEditorRef.current || !ClassicEditorRef.current) {
-    return (
-      <div className="border border-gray-300 rounded p-4 text-center">
-        <p className="text-sm text-gray-600">Đang tải trình soạn thảo...</p>
-        <p className="text-xs mt-2 text-gray-500">Vui lòng đợi...</p>
-      </div>
-    );
-  }
-
-  const CKEditor = CKEditorRef.current;
-  const ClassicEditor = ClassicEditorRef.current;
+  const tools = [
+    {
+      label: "Heading",
+      icon: Heading2,
+      action: () => wrapSelection("<h2>", "</h2>", "Tiêu đề"),
+    },
+    {
+      label: "Bold",
+      icon: Bold,
+      action: () => wrapSelection("<strong>", "</strong>", "chữ đậm"),
+    },
+    {
+      label: "Italic",
+      icon: Italic,
+      action: () => wrapSelection("<em>", "</em>", "chữ nghiêng"),
+    },
+    {
+      label: "List",
+      icon: List,
+      action: () => wrapSelection("<ul>\n  <li>", "</li>\n</ul>", "Mục 1"),
+    },
+    {
+      label: "Quote",
+      icon: Quote,
+      action: () => wrapSelection("<blockquote>", "</blockquote>", "Trích dẫn"),
+    },
+    {
+      label: "Code",
+      icon: Code2,
+      action: () =>
+        wrapSelection(
+          '<pre><code class="language-python">',
+          "</code></pre>",
+          'print("Hello AI Study Hub")',
+        ),
+    },
+    {
+      label: "Link",
+      icon: Link2,
+      action: () =>
+        wrapSelection('<a href="https://example.com" target="_blank">', "</a>", "Liên kết"),
+    },
+  ];
 
   return (
-    <div className="border border-gray-300 rounded">
-      <CKEditor
-        editor={ClassicEditor}
-        data={value}
-        disabled={disabled}
-        config={{
-          licenseKey: "GPL",
-          plugins: pluginsRef.current,
-          toolbar: {
-            items: [
-              "heading",
-              "|",
-              "insertImage",
-              "codeBlock",
-              "|",
-              "bold",
-              "italic",
-              "link",
-              "blockQuote",
-              "undo",
-              "redo",
-            ],
-            shouldNotGroupWhenFull: true,
-          },
-          link: {
-            addTargetToExternalLinks: true,
-          },
-          codeBlock: {
-            languages: [
-              { language: "plaintext", label: "Plain text" },
-              { language: "javascript", label: "JavaScript" },
-              { language: "typescript", label: "TypeScript" },
-              { language: "python", label: "Python" },
-              { language: "java", label: "Java" },
-              { language: "cpp", label: "C++" },
-            ],
-          },
-          placeholder,
-          extraPlugins: [ThisCustomUploadAdapterPlugin],
-        }}
-        onReady={(editor: ClassicEditorType) => {
-          editorRef.current = editor;
-        }}
-        onChange={(_event: EventInfo, editor: ClassicEditorType) => {
-          try {
-            onChange(editor.getData());
-          } catch (err) {
-            console.error("Error getting editor data:", err);
-          }
-        }}
-        onError={(err: Error, details: EditorErrorDetails) => {
-          console.error("CKEditor error:", err, details.phase);
-          if (details.phase === "initialization") {
-            setError("Có lỗi xảy ra với trình soạn thảo");
-          }
-        }}
-      />
+    <div className="border border-gray-300 rounded-xl overflow-hidden bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 border-b border-gray-200">
+        <div className="flex flex-wrap items-center gap-1">
+          {tools.map(({ label, icon: Icon, action }) => (
+            <button
+              key={label}
+              type="button"
+              disabled={disabled || tab === "preview"}
+              title={label}
+              aria-label={label}
+              onClick={action}
+              className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-sm disabled:opacity-40 cursor-pointer transition-colors"
+            >
+              <Icon size={16} />
+            </button>
+          ))}
+        </div>
+
+        <div className="inline-flex items-center gap-1 bg-slate-200/70 p-0.5 rounded-lg text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => setTab("write")}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md cursor-pointer transition-colors ${
+              tab === "write"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <PenLine size={13} />
+            Viết
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("preview")}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md cursor-pointer transition-colors ${
+              tab === "preview"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <Eye size={13} />
+            Xem trước
+          </button>
+        </div>
+      </div>
+
+      {tab === "write" ? (
+        <textarea
+          ref={textareaRef}
+          value={value || ""}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          rows={10}
+          className="w-full p-4 text-sm leading-relaxed text-slate-800 font-sans focus:outline-none resize-y min-h-[200px] disabled:bg-slate-50"
+        />
+      ) : (
+        <div className="p-4 min-h-[200px] max-h-[500px] overflow-y-auto bg-white">
+          {value?.trim() ? (
+            <RichContent html={value} />
+          ) : (
+            <p className="text-sm text-slate-400 italic">Chưa có nội dung để xem trước.</p>
+          )}
+        </div>
+      )}
     </div>
   );
 };

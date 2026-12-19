@@ -17,7 +17,11 @@ interface IDocumentLessonProps {
   courseTitle?: string;
 }
 
-function downloadCertificateSvg(learnerName: string, courseTitle: string) {
+function downloadCertificateSvg(
+  learnerName: string,
+  courseTitle: string,
+  certCode?: string,
+) {
   const safe = (s: string) =>
     s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const dateStr = new Date().toLocaleDateString("en-US", {
@@ -25,6 +29,9 @@ function downloadCertificateSvg(learnerName: string, courseTitle: string) {
     month: "long",
     day: "numeric",
   });
+  const verifyLine = certCode
+    ? `Verify: ai-hub.ap.vn/verify/${certCode}`
+    : "ai-hub.ap.vn";
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800">
     <defs>
       <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -43,14 +50,15 @@ function downloadCertificateSvg(learnerName: string, courseTitle: string) {
       <line x1="300" y1="418" x2="900" y2="418" stroke="#334155" stroke-width="2"/>
       <text x="600" y="485" fill="#94A3B8" font-size="24">has successfully completed</text>
       <text x="600" y="548" fill="#F8FAFC" font-size="34" font-weight="700">${safe(courseTitle)}</text>
-      <text x="600" y="655" fill="#CBD5E1" font-size="20">Issued on ${safe(dateStr)} · ai-hub.ap.vn</text>
+      <text x="600" y="640" fill="#CBD5E1" font-size="20">Issued on ${safe(dateStr)}</text>
+      <text x="600" y="680" fill="#38BDF8" font-size="18" font-weight="600">${safe(verifyLine)}</text>
     </g>
   </svg>`;
   const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `ai-study-hub-certificate-${Date.now()}.svg`;
+  a.download = `ai-study-hub-certificate-${certCode || Date.now()}.svg`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -71,6 +79,7 @@ export default function DocumentLesson({
     completionRate: number;
     completedLessonIds: string[];
   } | null>(null);
+  const [certCode, setCertCode] = useState<string>("");
   const [marking, setMarking] = useState(false);
 
   useEffect(() => {
@@ -104,16 +113,22 @@ export default function DocumentLesson({
   const handleMarkComplete = async () => {
     if (!courseId || !data?.id || !isAuthenticated) return;
     setMarking(true);
+    const nextCompleted = !isCompleted;
     try {
       const res = await api.post(
         `/courses/${courseId}/lessons/${data.id}/complete`,
+        { completed: nextCompleted },
       );
       if (res.data) {
         setProgress(res.data);
         toast.success(
-          locale === "en"
-            ? `Lesson completed! (${res.data.completionRate}%)`
-            : `Đã hoàn thành bài học! (${res.data.completionRate}%)`,
+          nextCompleted
+            ? locale === "en"
+              ? `Lesson completed! (${res.data.completionRate}%)`
+              : `Đã hoàn thành bài học! (${res.data.completionRate}%)`
+            : locale === "en"
+              ? `Marked incomplete (${res.data.completionRate}%)`
+              : `Đã bỏ đánh dấu hoàn thành (${res.data.completionRate}%)`,
         );
       }
     } catch {
@@ -125,6 +140,26 @@ export default function DocumentLesson({
     } finally {
       setMarking(false);
     }
+  };
+
+  const handleDownloadCert = async () => {
+    let code = certCode;
+    if (courseId && !code) {
+      try {
+        const res = await api.get(`/courses/${courseId}/certificate`);
+        if (res.data?.code) {
+          code = res.data.code;
+          setCertCode(code);
+        }
+      } catch {
+        // Fallback to local SVG without server code
+      }
+    }
+    downloadCertificateSvg(
+      user?.fullName || "Learner",
+      courseTitle || "AI Study Hub Course",
+      code,
+    );
   };
 
   const modes: Array<{ key: LessonLangMode; label: string }> = [
@@ -154,19 +189,26 @@ export default function DocumentLesson({
               </div>
             </div>
             {progress.completionRate >= 100 && (
-              <button
-                type="button"
-                onClick={() =>
-                  downloadCertificateSvg(
-                    user?.fullName || "Learner",
-                    courseTitle || "AI Study Hub Course",
-                  )
-                }
-                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 border border-amber-300 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 cursor-pointer flex-shrink-0"
-              >
-                <Award size={15} />
-                {t.lesson.downloadCert}
-              </button>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <button
+                  type="button"
+                  onClick={handleDownloadCert}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 border border-amber-300 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 cursor-pointer"
+                >
+                  <Award size={15} />
+                  {t.lesson.downloadCert}
+                </button>
+                {certCode && (
+                  <a
+                    href={`/verify/${certCode}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs font-semibold text-cyan-700 hover:underline"
+                  >
+                    Verify
+                  </a>
+                )}
+              </div>
             )}
           </div>
         )}

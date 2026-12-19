@@ -11,6 +11,7 @@ import { ConfigService } from "@nestjs/config";
 import { Reflector } from "@nestjs/core";
 import { JwtService } from "@nestjs/jwt";
 import { timingSafeEqual } from "crypto";
+import { PrismaService } from "../prisma/prisma.service";
 
 export interface AuthUser {
   id: string;
@@ -51,6 +52,7 @@ export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
+    private readonly prisma: PrismaService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -71,19 +73,32 @@ export class JwtAuthGuard implements CanActivate {
       return true;
     }
 
+    let payload: any;
     try {
-      const payload = await this.jwtService.verifyAsync(token, {
+      payload = await this.jwtService.verifyAsync(token, {
         secret: getJwtSecret(this.configService),
       });
-      req.user = {
-        id: payload.sub || payload.id,
-        email: payload.email || "",
-        type: payload.type || "learner",
-      } satisfies AuthUser;
-      return true;
     } catch {
       throw new UnauthorizedException("Invalid or expired token");
     }
+
+    const userId = payload.sub || payload.id;
+    if (typeof payload.tv === "number") {
+      const dbUser = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { tokenVersion: true },
+      });
+      if (!dbUser || dbUser.tokenVersion !== payload.tv) {
+        throw new UnauthorizedException("Session revoked");
+      }
+    }
+
+    req.user = {
+      id: userId,
+      email: payload.email || "",
+      type: payload.type || "learner",
+    } satisfies AuthUser;
+    return true;
   }
 }
 
@@ -92,6 +107,7 @@ export class OptionalJwtAuthGuard implements CanActivate {
   constructor(
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
+    private readonly prisma: PrismaService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -114,8 +130,18 @@ export class OptionalJwtAuthGuard implements CanActivate {
       const payload = await this.jwtService.verifyAsync(token, {
         secret: getJwtSecret(this.configService),
       });
+      const userId = payload.sub || payload.id;
+      if (typeof payload.tv === "number") {
+        const dbUser = await this.prisma.user.findUnique({
+          where: { id: userId },
+          select: { tokenVersion: true },
+        });
+        if (!dbUser || dbUser.tokenVersion !== payload.tv) {
+          return true;
+        }
+      }
       req.user = {
-        id: payload.sub || payload.id,
+        id: userId,
         email: payload.email || "",
         type: payload.type || "learner",
       } satisfies AuthUser;

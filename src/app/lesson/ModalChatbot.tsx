@@ -1,3 +1,5 @@
+"use client";
+
 import * as React from "react";
 import {
   Dialog,
@@ -9,215 +11,224 @@ import { Button } from "@/components/ui/button";
 import { Send2 } from "iconsax-react";
 import { Textarea } from "@/components/ui/textarea";
 import { useEffect, useRef, useState } from "react";
-import { useSendMessageChatbot } from "@/hooks/queries/chatbot/useChatbot";
-import _ from "lodash";
 import ReactMarkdown from "react-markdown";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import "katex/dist/katex.min.css";
-// Drop-in component
+import api from "@/api/api";
+import { useT } from "@/lib/i18n/dictionary";
+import { BookOpen, Sparkles } from "lucide-react";
 
 const remarkPlugins = [remarkMath, remarkGfm];
 const rehypePlugins = [[rehypeKatex, { strict: false }]] as any;
-// Usage: <AIHelperModal /> anywhere in your app
+
+interface Citation {
+  lessonId: string;
+  title: string;
+  moduleTitle: string;
+  snippet: string;
+}
+
+interface TutorMessage {
+  text: string;
+  isMe: boolean;
+  citations?: Citation[];
+  mode?: string;
+}
+
 export default function AIHelperModal({
   open,
   setOpen,
+  courseId,
+  courseTitle,
+  lessonId,
+  lessonTitle,
 }: {
   open: boolean;
   setOpen: (open: boolean) => void;
+  courseId?: string;
+  courseTitle?: string;
+  lessonId?: string;
+  lessonTitle?: string;
 }) {
-  const [value, setValue] = React.useState("");
+  const { locale } = useT();
+  const [value, setValue] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [listMessage, setListMessage] = useState<TutorMessage[]>([]);
   const messageContainerRef = useRef<HTMLDivElement>(null);
-  const { createChat, sendMessageToChat } = useSendMessageChatbot();
-  const [listMessage, setListMessage] = useState<any>([]);
-  const chatId = useRef<number>(null);
-  const user_id = "u-123";
-  const handleCreateChat = () => {
-    createChat.mutate(
-      { title: "New title", forceCreate: true },
-      {
-        onSuccess: (res) => {
-          console.log("12312", res);
-          chatId.current = res.id;
-        },
-        onError: () => {
-          console.log("ERRORRR");
-        },
-      },
-    );
-  };
-
-  useEffect(() => {
-    handleCreateChat();
-  }, []);
-
-  function handleAsk(q?: string) {
-    const text = q ?? value;
-    if (!text.trim()) return;
-    setListMessage((prev: any) => {
-      return [
-        ...prev,
-        {
-          message: text,
-          isMe: true,
-        },
-      ];
-    });
-    sendMessageToChat.mutate(
-      {
-        chatId: chatId.current as number,
-        message_text: value,
-        user_id,
-      },
-      {
-        onSuccess: (res) => {
-          const content = JSON.parse(res.content);
-          setListMessage((prev: any) => {
-            return [
-              ...prev,
-              {
-                message: content.data,
-                isMe: false,
-              },
-            ];
-          });
-          if (messageContainerRef.current) {
-            messageContainerRef.current.scrollTop =
-              messageContainerRef.current.scrollHeight;
-          }
-        },
-      },
-    );
-    setValue("");
-  }
 
   useEffect(() => {
     if (messageContainerRef.current) {
       messageContainerRef.current.scrollTo({
         top: messageContainerRef.current.scrollHeight,
-        behavior: 'smooth'
+        behavior: "smooth",
       });
     }
   }, [listMessage]);
 
-  const renderMessage = (message: any) => {
-    if (_.isString(message)) {
-      return message;
-    }
-    const valueMessage: any = {};
-    try {
-      const data = JSON.parse(message.answer);
-      console.log("JSON.parse data", data);
-      valueMessage["answer"] = data?.answer;
-    } catch (error) {
-      console.log("error--", error);
-      valueMessage["answer"] = message?.answer;
-    }
-    return (
-      <>
-        <ReactMarkdown
-          remarkPlugins={remarkPlugins}
-          rehypePlugins={rehypePlugins}
-        >
-          {valueMessage?.answer}
-        </ReactMarkdown>
-        {message?.solution && (
-          <ReactMarkdown
-            remarkPlugins={remarkPlugins}
-            rehypePlugins={rehypePlugins}
-          >
-            {message?.solution}
-          </ReactMarkdown>
-        )}
-        {message?.suggestion && (
-          <ReactMarkdown
-            remarkPlugins={remarkPlugins}
-            rehypePlugins={rehypePlugins}
-          >
-            {message?.suggestion}
-          </ReactMarkdown>
-        )}
-      </>
-    );
-  };
+  const quickPrompts =
+    locale === "en"
+      ? [
+          "Summarize this lesson",
+          "Explain the key concepts simply",
+          "Give a practical example",
+        ]
+      : [
+          "Tóm tắt bài học này",
+          "Giải thích các khái niệm chính",
+          "Cho ví dụ thực tế dễ hiểu",
+        ];
 
-  const renderSpinner = () => {
-    return (
-      <div className="flex justify-center items-center bg-white">
-        <div className="w-9 h-9 border-4 border-t-4 border-[#b5a9a9] border-t-primary-main rounded-full animate-spin"></div>
-      </div>
-    );
-  };
+  async function handleAsk(preset?: string) {
+    const text = (preset ?? value).trim();
+    if (!text || loading) return;
+    if (!preset) setValue("");
+
+    setListMessage((prev) => [...prev, { text, isMe: true }]);
+    setLoading(true);
+    try {
+      if (!courseId) {
+        setListMessage((prev) => [
+          ...prev,
+          {
+            text:
+              locale === "en"
+                ? "Please open a course lesson to ask grounded questions."
+                : "Vui lòng mở một bài học để hỏi trợ lý theo nội dung khóa học.",
+            isMe: false,
+          },
+        ]);
+        return;
+      }
+      const res = await api.post(`/courses/${courseId}/tutor`, {
+        question: text,
+        lessonId,
+        locale,
+      });
+      setListMessage((prev) => [
+        ...prev,
+        {
+          text: res.data?.answer || "No answer returned.",
+          isMe: false,
+          citations: res.data?.citations || [],
+          mode: res.data?.mode,
+        },
+      ]);
+    } catch {
+      setListMessage((prev) => [
+        ...prev,
+        {
+          text:
+            locale === "en"
+              ? "Could not reach the AI Study Tutor right now. Please sign in and try again."
+              : "Không thể kết nối Trợ lý học tập AI lúc này. Vui lòng đăng nhập và thử lại.",
+          isMe: false,
+        },
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="p-0 gap-0  rounded-2xl overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4">
-          <div>
-            <DialogTitle className="text-base text-left py-6 border-b-[1px] border-[#919EAB3D]">
-              Trợ lý AI
-            </DialogTitle>
-            <DialogDescription className="mt-4 hidden lg:block">
-              <div className="text-left font-bold">
-                Bạn có thắc mắc gì về khóa học này không?
-              </div>
-              <div className="text-left text-sm text-primary-main">
-                Trợ lý AI của chúng tôi có thể mách lối.
-              </div>
-            </DialogDescription>
-          </div>
+      <DialogContent className="p-0 gap-0 rounded-2xl overflow-hidden max-w-2xl">
+        <div className="px-5 py-4 border-b border-slate-100 bg-slate-50">
+          <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <Sparkles size={18} className="text-primary-main" />
+            {locale === "en"
+              ? "AI Study Tutor (Curriculum-Grounded)"
+              : "Trợ lý AI Học tập (Trích dẫn bài giảng)"}
+          </DialogTitle>
+          <DialogDescription className="mt-1 text-xs text-slate-600">
+            {courseTitle || "AI Study Hub"}
+            {lessonTitle ? ` · ${lessonTitle}` : ""}
+          </DialogDescription>
         </div>
 
-        {/*<Separator />*/}
-
-        {/* Suggested questions */}
         <div
           ref={messageContainerRef}
-          className="px-5 py-4 space-y-3 h-[30vh] lg:h-[60vh] overflow-y-auto"
+          className="px-5 py-4 space-y-3 h-[45vh] lg:h-[55vh] overflow-y-auto bg-white"
         >
-          <DialogDescription className="mt-4 block lg:hidden">
-            <div className="text-left font-bold">
-              Bạn có thắc mắc gì về khóa học này không?
+          {listMessage.length === 0 && (
+            <div className="space-y-3 py-4">
+              <p className="text-sm text-slate-600">
+                {locale === "en"
+                  ? "Ask anything about this course. Answers are grounded in the actual lesson curriculum with citations."
+                  : "Hãy hỏi bất kỳ điều gì về khóa học này. Câu trả lời được trích dẫn trực tiếp từ nội dung bài giảng."}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {quickPrompts.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => handleAsk(p)}
+                    className="rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1.5 text-xs font-semibold text-cyan-800 hover:bg-cyan-100 cursor-pointer"
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="text-left text-sm text-primary-main">
-              Trợ lý AI của chúng tôi có thể mách lối.
-            </div>
-          </DialogDescription>
-          {listMessage.map((item: any, index: number) => (
-            <div key={index}>
+          )}
+
+          {listMessage.map((item, index) => (
+            <div
+              key={index}
+              className={`${item.isMe ? "justify-end" : "justify-start"} flex`}
+            >
               <div
-                key={index}
                 className={`${
-                  item.isMe ? "justify-end" : "justify-start"
-                } flex`}
+                  item.isMe
+                    ? "bg-primary-main text-white"
+                    : "bg-slate-100 text-slate-900"
+                } max-w-[85%] p-3.5 rounded-2xl text-sm break-words`}
               >
-                <div
-                  className={`${
-                    item.isMe
-                      ? "bg-primary-main text-[#FFFFFF]"
-                      : "bg-[#F3F4F6] text-black"
-                  } max-w-[70%] p-3 rounded-xl whitespace-pre-wrap break-words`}
-                >
-                  {renderMessage(item.message)}
-                </div>
+                {item.isMe ? (
+                  <span>{item.text}</span>
+                ) : (
+                  <div className="space-y-2 prose prose-sm max-w-none">
+                    <ReactMarkdown
+                      remarkPlugins={remarkPlugins}
+                      rehypePlugins={rehypePlugins}
+                    >
+                      {item.text}
+                    </ReactMarkdown>
+                    {item.citations && item.citations.length > 0 && (
+                      <div className="pt-2 mt-2 border-t border-slate-200 flex flex-wrap gap-1.5">
+                        {item.citations.map((c, ci) => (
+                          <span
+                            key={c.lessonId}
+                            className="inline-flex items-center gap-1 rounded-md bg-white border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-700"
+                          >
+                            <BookOpen size={11} className="text-primary-main" />
+                            [{ci + 1}] {c.title}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           ))}
         </div>
 
-        {/* Footer input */}
-        <div className="px-5 pb-5 pt-2">
+        <div className="px-5 pb-5 pt-2 border-t border-slate-100 bg-white">
           <div className="relative">
             <Textarea
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              placeholder="Đặt một câu hỏi"
-              className="h-[100px] rounded-xl pr-16 resize-none flex items-start"
-              onKeyPress={(e) => {
-                if (e.key === "Enter") {
-                  // e.preventDefault();
+              placeholder={
+                locale === "en"
+                  ? "Ask a question about this lesson..."
+                  : "Đặt câu hỏi về bài học này..."
+              }
+              className="h-[88px] rounded-xl pr-16 resize-none"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
                   handleAsk();
                 }
               }}
@@ -225,13 +236,14 @@ export default function AIHelperModal({
             <Button
               type="button"
               size="icon"
-              className="absolute right-4 bottom-4 h-9 w-9 rounded-xl "
+              disabled={loading}
+              className="absolute right-3 bottom-3 h-9 w-9 rounded-xl cursor-pointer"
               onClick={() => handleAsk()}
             >
-              {sendMessageToChat.isPending ? (
-                renderSpinner()
+              {loading ? (
+                <div className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
               ) : (
-                <Send2 color="white" size={20} />
+                <Send2 color="white" size={18} />
               )}
             </Button>
           </div>

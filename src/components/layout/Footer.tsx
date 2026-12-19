@@ -105,10 +105,10 @@ function Footer() {
           <div className="flex flex-1 items-center gap-2 py-2.5">
             <Image src="/icons/footer/sms.svg" alt="" width={24} height={24} />
             <a
-              href="mailto:tripletbate@gmail.com"
+              href="mailto:contact@ai-hub.ap.vn"
               className="text-lg font-bold leading-7 text-text-primary transition-colors hover:text-primary-main"
             >
-              tripletbate@gmail.com
+              contact@ai-hub.ap.vn
             </a>
           </div>
         </div>

@@ -10,7 +10,13 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
-import { AuthUser, CurrentUser, JwtAuthGuard } from "../../common/auth.guard";
+import {
+  AuthUser,
+  CurrentUser,
+  JwtAuthGuard,
+  Roles,
+  RolesGuard,
+} from "../../common/auth.guard";
 
 @Controller()
 export class DashboardsController {
@@ -247,5 +253,130 @@ export class DashboardsController {
       where: { userId: user.id, productId },
     });
     return { deleted: true };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
+  @Get("cms/analytics")
+  async getCmsAnalytics(@CurrentUser() user: AuthUser) {
+    const courseWhere =
+      user.isServiceToken || user.type === "admin"
+        ? { deletedAt: null }
+        : { ownerId: user.id, deletedAt: null };
+
+    const courses = await this.prisma.course.findMany({
+      where: courseWhere,
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        language: true,
+        status: true,
+      },
+    });
+    const courseIds = courses.map((c) => c.id);
+
+    const [enrollments, quizAttempts, certificates, orderItems] =
+      courseIds.length === 0
+        ? [[], [], [], []]
+        : await Promise.all([
+            this.prisma.enrollment.findMany({
+              where: { productId: { in: courseIds }, deletedAt: null },
+              select: { productId: true, completionRate: true },
+            }),
+            this.prisma.quizAttempt.findMany({
+              where: { lesson: { module: { courseId: { in: courseIds } } } },
+              select: {
+                score: true,
+                lesson: { select: { module: { select: { courseId: true } } } },
+              },
+            }),
+            this.prisma.certificate.findMany({
+              where: { courseId: { in: courseIds } },
+              select: { courseId: true },
+            }),
+            this.prisma.orderItem.findMany({
+              where: {
+                productId: { in: courseIds },
+                order: { status: "completed", deletedAt: null },
+              },
+              select: {
+                productId: true,
+                discountedPrice: true,
+                quantity: true,
+              },
+            }),
+          ]);
+
+    const perCourse = courses.map((c) => {
+      const cEnroll = enrollments.filter((e) => e.productId === c.id);
+      const cQuiz = quizAttempts.filter(
+        (q) => q.lesson?.module?.courseId === c.id,
+      );
+      const cCerts = certificates.filter((cert) => cert.courseId === c.id);
+      const cRev = orderItems
+        .filter((oi) => oi.productId === c.id)
+        .reduce((sum, oi) => sum + oi.discountedPrice * oi.quantity, 0);
+
+      const avgCompletionRate =
+        cEnroll.length > 0
+          ? Math.round(
+              cEnroll.reduce((s, e) => s + Number(e.completionRate || 0), 0) /
+                cEnroll.length,
+            )
+          : 0;
+      const avgQuizScore =
+        cQuiz.length > 0
+          ? Math.round(
+              cQuiz.reduce((s, q) => s + Number(q.score || 0), 0) / cQuiz.length,
+            )
+          : 0;
+
+      return {
+        id: c.id,
+        title: c.title,
+        slug: c.slug,
+        language: c.language || "vi",
+        status: c.status,
+        enrollments: cEnroll.length,
+        avgCompletionRate,
+        avgQuizScore,
+        certificates: cCerts.length,
+        revenue: cRev,
+      };
+    });
+
+    const totalEnrollments = enrollments.length;
+    const avgCompletionRate =
+      totalEnrollments > 0
+        ? Math.round(
+            enrollments.reduce((s, e) => s + Number(e.completionRate || 0), 0) /
+              totalEnrollments,
+          )
+        : 0;
+    const avgQuizScore =
+      quizAttempts.length > 0
+        ? Math.round(
+            quizAttempts.reduce((s, q) => s + Number(q.score || 0), 0) /
+              quizAttempts.length,
+          )
+        : 0;
+    const totalRevenue = orderItems.reduce(
+      (s, oi) => s + oi.discountedPrice * oi.quantity,
+      0,
+    );
+
+    return {
+      summary: {
+        totalCourses: courses.length,
+        totalEnrollments,
+        avgCompletionRate,
+        avgQuizScore,
+        totalCertificates: certificates.length,
+        totalRevenue,
+      },
+      courses: perCourse,
+    };
   }
 }

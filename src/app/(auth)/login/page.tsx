@@ -23,6 +23,7 @@ import api from "@/api/api";
 import { useAuthStore } from "@/store/slices/auth.slice";
 import { useT } from "@/lib/i18n/dictionary";
 import toast from "react-hot-toast";
+import { TurnstileWidget } from "@/components/auth/TurnstileWidget";
 
 const loginSchema = z.object({
   email: z
@@ -58,6 +59,8 @@ function LoginPage() {
   const [otpBusy, setOtpBusy] = useState(false);
   const [otpMsg, setOtpMsg] = useState("");
   const [otpErr, setOtpErr] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const [githubConfig, setGithubConfig] = useState<{ enabled: boolean; clientId: string }>({
     enabled: false,
     clientId: "",
@@ -83,7 +86,10 @@ function LoginPage() {
   });
 
   const onSubmit = (data: LoginFormData) => {
-    login(data);
+    login({
+      ...data,
+      ...(turnstileToken ? { turnstileToken } : {}),
+    } as any);
   };
 
   const handleDemoStudent = () => {
@@ -102,7 +108,10 @@ function LoginPage() {
     }
     setOtpBusy(true);
     try {
-      const res = await api.post("/auth/otp/request", { email: otpEmail.trim() });
+      const res = await api.post("/auth/otp/request", {
+        email: otpEmail.trim(),
+        ...(turnstileToken ? { turnstileToken } : {}),
+      });
       setOtpMsg(res.data?.message || "");
       if (res.data?.emailSent) {
         setOtpRequested(true);
@@ -115,6 +124,41 @@ function LoginPage() {
       }
     } catch (err: any) {
       setOtpErr(err?.response?.data?.message || "Could not send OTP.");
+      setTurnstileReset((n) => n + 1);
+    } finally {
+      setOtpBusy(false);
+    }
+  };
+
+  const handleRequestMagicLink = async () => {
+    setOtpErr("");
+    setOtpMsg("");
+    if (!otpEmail.trim()) {
+      setOtpErr(locale === "en" ? "Please enter your email." : "Vui lòng nhập email.");
+      return;
+    }
+    setOtpBusy(true);
+    try {
+      const res = await api.post("/auth/magic-link/request", {
+        email: otpEmail.trim(),
+        ...(turnstileToken ? { turnstileToken } : {}),
+      });
+      if (res.data?.emailSent) {
+        setOtpMsg(
+          locale === "en"
+            ? "Magic sign-in link sent! Check your inbox."
+            : "Đã gửi liên kết đăng nhập qua email!",
+        );
+      } else {
+        setOtpErr(
+          locale === "en"
+            ? "Email delivery is not configured yet on the server."
+            : "Server chưa cấu hình gửi email (RESEND_API_KEY).",
+        );
+      }
+    } catch (err: any) {
+      setOtpErr(err?.response?.data?.message || "Could not send magic link.");
+      setTurnstileReset((n) => n + 1);
     } finally {
       setOtpBusy(false);
     }
@@ -280,6 +324,12 @@ function LoginPage() {
                 </Link>
               </div>
 
+              <TurnstileWidget
+                action="login"
+                onToken={setTurnstileToken}
+                resetKey={turnstileReset}
+              />
+
               <Button
                 type="submit"
                 disabled={isPending || isPendingGoogle}
@@ -324,6 +374,11 @@ function LoginPage() {
                 disabled={otpBusy}
               />
             )}
+            <TurnstileWidget
+              action="otp"
+              onToken={setTurnstileToken}
+              resetKey={turnstileReset}
+            />
             <Button
               type="button"
               onClick={otpRequested ? handleVerifyOtp : handleRequestOtp}
@@ -333,6 +388,17 @@ function LoginPage() {
               {otpBusy && <Loader2 className="mr-2 h-5 w-5 animate-spin text-white" />}
               {otpRequested ? t.auth.verifyOtp : t.auth.sendOtp}
             </Button>
+            {!otpRequested && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleRequestMagicLink}
+                disabled={otpBusy}
+                className="h-11 w-full rounded-[10px] border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                {locale === "en" ? "Send Magic Sign-In Link" : "Gửi liên kết đăng nhập (Magic Link)"}
+              </Button>
+            )}
           </div>
         )}
 

@@ -5,23 +5,62 @@ import {
   Get,
   Param,
   Post,
+  Req,
+  Res,
   UseGuards,
 } from "@nestjs/common";
 import { AuthService } from "./auth.service";
-import { AuthUser, CurrentUser, JwtAuthGuard } from "../../common/auth.guard";
+import {
+  AuthUser,
+  CurrentUser,
+  JwtAuthGuard,
+  OptionalJwtAuthGuard,
+} from "../../common/auth.guard";
+
+function getClientIp(req: any): string {
+  const cf = req?.headers?.["cf-connecting-ip"];
+  if (typeof cf === "string" && cf) return cf;
+  return req?.ip || "";
+}
 
 @Controller()
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @Get("auth/turnstile/config")
+  getTurnstileConfig() {
+    return this.authService.getTurnstileConfig();
+  }
+
   @Post("auth/login")
-  login(@Body() body: { email: string; password: string }) {
-    return this.authService.login(body.email, body.password);
+  async login(
+    @Body()
+    body: {
+      email: string;
+      password: string;
+      turnstileToken?: string;
+      "cf-turnstile-response"?: string;
+    },
+    @Req() req: any,
+    @Res({ passthrough: true }) res: any,
+  ) {
+    await this.authService.verifyTurnstile(
+      body.turnstileToken || body["cf-turnstile-response"],
+      "login",
+      getClientIp(req),
+    );
+    const result = await this.authService.login(body.email, body.password);
+    return this.authService.issueSession(result.user, res, req);
   }
 
   @Post("auth/login-google")
-  loginGoogle(@Body() body: { accessToken?: string; idToken?: string }) {
-    return this.authService.loginGoogle(body);
+  async loginGoogle(
+    @Body() body: { accessToken?: string; idToken?: string },
+    @Req() req: any,
+    @Res({ passthrough: true }) res: any,
+  ) {
+    const result = await this.authService.loginGoogle(body);
+    return this.authService.issueSession(result.user, res, req);
   }
 
   @Get("auth/github/config")
@@ -30,35 +69,113 @@ export class AuthController {
   }
 
   @Post("auth/login-github")
-  loginGithub(@Body() body: { code: string; redirectUri?: string }) {
-    return this.authService.loginGithub(body);
+  async loginGithub(
+    @Body() body: { code: string; redirectUri?: string },
+    @Req() req: any,
+    @Res({ passthrough: true }) res: any,
+  ) {
+    const result = await this.authService.loginGithub(body);
+    return this.authService.issueSession(result.user, res, req);
   }
 
   @Post("auth/otp/request")
-  requestEmailOtp(@Body() body: { email: string }) {
+  async requestEmailOtp(
+    @Body()
+    body: {
+      email: string;
+      turnstileToken?: string;
+      "cf-turnstile-response"?: string;
+    },
+    @Req() req: any,
+  ) {
+    await this.authService.verifyTurnstile(
+      body.turnstileToken || body["cf-turnstile-response"],
+      "otp",
+      getClientIp(req),
+    );
     return this.authService.requestEmailOtp(body.email);
   }
 
   @Post("auth/otp/verify")
-  verifyEmailOtp(@Body() body: { email: string; code: string }) {
-    return this.authService.verifyEmailOtp(body.email, body.code);
+  async verifyEmailOtp(
+    @Body() body: { email: string; code: string },
+    @Req() req: any,
+    @Res({ passthrough: true }) res: any,
+  ) {
+    const result = await this.authService.verifyEmailOtp(body.email, body.code);
+    return this.authService.issueSession(result.user, res, req);
+  }
+
+  @Post("auth/magic-link/request")
+  async requestMagicLink(
+    @Body()
+    body: {
+      email: string;
+      turnstileToken?: string;
+      "cf-turnstile-response"?: string;
+    },
+    @Req() req: any,
+  ) {
+    await this.authService.verifyTurnstile(
+      body.turnstileToken || body["cf-turnstile-response"],
+      "magic-link",
+      getClientIp(req),
+    );
+    return this.authService.requestMagicLink(body.email);
+  }
+
+  @Post("auth/magic-link/verify")
+  verifyMagicLink(
+    @Body() body: { token: string },
+    @Req() req: any,
+    @Res({ passthrough: true }) res: any,
+  ) {
+    return this.authService.verifyMagicLink(body.token, res, req);
+  }
+
+  @Post("auth/refresh")
+  refresh(@Req() req: any, @Res({ passthrough: true }) res: any) {
+    return this.authService.refreshSession(req, res);
   }
 
   @Post("auth/register")
-  register(
+  async register(
     @Body()
     body: {
       email: string;
       password: string;
       passwordConfirmation?: string;
       fullName?: string;
+      turnstileToken?: string;
+      "cf-turnstile-response"?: string;
     },
+    @Req() req: any,
+    @Res({ passthrough: true }) res: any,
   ) {
-    return this.authService.register(body);
+    await this.authService.verifyTurnstile(
+      body.turnstileToken || body["cf-turnstile-response"],
+      "signup",
+      getClientIp(req),
+    );
+    const result = await this.authService.register(body);
+    return this.authService.issueSession(result.user, res, req);
   }
 
   @Post("auth/request-password-reset")
-  requestPasswordReset(@Body() body: { email: string }) {
+  async requestPasswordReset(
+    @Body()
+    body: {
+      email: string;
+      turnstileToken?: string;
+      "cf-turnstile-response"?: string;
+    },
+    @Req() req: any,
+  ) {
+    await this.authService.verifyTurnstile(
+      body.turnstileToken || body["cf-turnstile-response"],
+      "forgot-password",
+      getClientIp(req),
+    );
     return this.authService.requestPasswordReset(body.email);
   }
 
@@ -98,9 +215,24 @@ export class AuthController {
     return this.authService.changePassword(user.id, body);
   }
 
+  @UseGuards(OptionalJwtAuthGuard)
   @Post("auth/logout")
-  logout() {
-    return { ok: true };
+  logout(
+    @CurrentUser() user: AuthUser | undefined,
+    @Req() req: any,
+    @Res({ passthrough: true }) res: any,
+  ) {
+    return this.authService.logoutSession(user?.id, req, res);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post("auth/logout-all")
+  logoutAll(
+    @CurrentUser() user: AuthUser,
+    @Req() req: any,
+    @Res({ passthrough: true }) res: any,
+  ) {
+    return this.authService.logoutAllSessions(user.id, req, res);
   }
 
   @UseGuards(JwtAuthGuard)

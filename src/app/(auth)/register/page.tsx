@@ -22,6 +22,7 @@ import { useGoogleLogin } from "@react-oauth/google";
 import { useLoginGoogleMain } from "@/hooks/queries/auth/useLogin";
 import Link from "next/link";
 import { Routes } from "@/lib/routes/routes";
+import { TurnstileWidget } from "@/components/auth/TurnstileWidget";
 
 const registerSchema = z.object({
   name: z.string().min(1, "Tên không được để trống"),
@@ -43,6 +44,7 @@ const inputClassName =
 function RegisterPage() {
   const { mutate: register, isPending, error } = useRegister();
   const [showPassword, setShowPassword] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
   const router = useRouter();
   const setUserDraft = useAuthStore((state) => state.setUserDraft);
   const {
@@ -66,6 +68,7 @@ function RegisterPage() {
       email: data.email.trim(),
       password: data.password,
       passwordConfirmation: data.password,
+      ...(turnstileToken ? { turnstileToken } : {}),
     };
     setUserDraft(
       {
@@ -230,6 +233,7 @@ function RegisterPage() {
             </div>
 
             <div className="flex w-full flex-col gap-3">
+              <TurnstileWidget action="signup" onToken={setTurnstileToken} />
               <Button
                 type="submit"
                 disabled={isPending || isPendingGoogle}

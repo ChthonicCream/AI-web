@@ -12,7 +12,7 @@ export const CONTACT = [
   },
   {
     title: 'Email',
-    subTitle: 'tripletbate@gmail.com',
+    subTitle: 'contact@ai-hub.ap.vn',
     icon: <Sms
       size="40"
       color="#FFB145"
