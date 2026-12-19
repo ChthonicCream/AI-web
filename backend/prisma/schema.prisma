@@ -34,7 +34,7 @@ model User {
   resetPasswordExpiresAt DateTime?
   emailOtpCode           String?
   emailOtpExpiresAt      DateTime?
-  githubId               String?              @unique
+  githubId               String?
   status                 String               @default("active")
   createdAt              DateTime             @default(now())
   updatedAt              DateTime             @updatedAt
