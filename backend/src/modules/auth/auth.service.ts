@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  OnModuleInit,
   UnauthorizedException,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -35,12 +36,31 @@ function parseCookieHeader(header: string | undefined, name: string): string | n
 }
 
 @Injectable()
-export class AuthService {
+export class AuthService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
   ) {}
+
+  async onModuleInit() {
+    const migrations: Array<[string, string]> = [
+      ["admin@ai-study-hub.local", "admin@ai-hub.ap.vn"],
+      ["student@ai-study-hub.local", "student@ai-hub.ap.vn"],
+    ];
+    for (const [oldEmail, newEmail] of migrations) {
+      const [oldUser, newUser] = await Promise.all([
+        this.prisma.user.findUnique({ where: { email: oldEmail } }),
+        this.prisma.user.findUnique({ where: { email: newEmail } }),
+      ]);
+      if (oldUser && !newUser) {
+        await this.prisma.user.update({
+          where: { id: oldUser.id },
+          data: { email: newEmail },
+        });
+      }
+    }
+  }
 
   private signToken(user: {
     id: string;

@@ -66,7 +66,7 @@ export class JwtAuthGuard implements CanActivate {
     if (adminToken && safeTokenMatch(token, adminToken)) {
       req.user = {
         id: "system-admin",
-        email: "system@ai-study-hub.local",
+        email: "system@ai-hub.ap.vn",
         type: "admin",
         isServiceToken: true,
       } satisfies AuthUser;
@@ -119,7 +119,7 @@ export class OptionalJwtAuthGuard implements CanActivate {
     if (adminToken && safeTokenMatch(token, adminToken)) {
       req.user = {
         id: "system-admin",
-        email: "system@ai-study-hub.local",
+        email: "system@ai-hub.ap.vn",
         type: "admin",
         isServiceToken: true,
       } satisfies AuthUser;

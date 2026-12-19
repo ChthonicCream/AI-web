@@ -9,7 +9,7 @@ async function fetchCourse(slug: string) {
     process.env.NEXT_PUBLIC_API_URL || "https://api.ai-hub.ap.vn"
   ).replace(/\/$/, "");
   try {
-    const res = await fetch(`${apiBase}/courses/slug/${encodeURIComponent(slug)}`, {
+    const res = await fetch(`${apiBase}/courses/${encodeURIComponent(slug)}`, {
       next: { revalidate: 300 },
     });
     if (!res.ok) return null;

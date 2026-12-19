@@ -23,7 +23,7 @@ This `backend/` folder is a reverse-engineered **NestJS 12 + Prisma 6 + PostgreS
    - `PUBLIC_API_URL` = `https://<your-railway-domain>.up.railway.app`
    - *(Optional, recommended for persistent uploads)* `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER=ai-study-hub`
 5. Railway will build from `backend/Dockerfile` (`prisma db push --skip-generate && node dist/main.js`).
-6. *(Optional)* Seed sample categories, courses, and demo accounts (`admin@ai-study-hub.local` / `Admin123!`, `student@ai-study-hub.local` / `Student123!`):
+6. *(Optional)* Seed sample categories, courses, and demo accounts (`admin@ai-hub.ap.vn` / `Admin123!`, `student@ai-hub.ap.vn` / `Student123!`):
    - Using Railway CLI or one-off shell in the `backend` service:
      ```bash
      npm run prisma:seed

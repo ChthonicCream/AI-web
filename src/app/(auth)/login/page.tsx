@@ -94,7 +94,7 @@ function LoginPage() {
 
   const handleDemoStudent = () => {
     login({
-      email: "student@ai-study-hub.local",
+      email: "student@ai-hub.ap.vn",
       password: "Student123!",
     });
   };

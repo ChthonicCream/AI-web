@@ -8,10 +8,10 @@ async function main() {
   const studentPassword = await bcrypt.hash("Student123!", 10);
 
   const instructor = await prisma.user.upsert({
-    where: { email: "admin@ai-study-hub.local" },
+    where: { email: "admin@ai-hub.ap.vn" },
     update: {},
     create: {
-      email: "admin@ai-study-hub.local",
+      email: "admin@ai-hub.ap.vn",
       username: "aihub_instructor",
       passwordHash: adminPassword,
       type: "instructor",
@@ -26,10 +26,10 @@ async function main() {
   });
 
   await prisma.user.upsert({
-    where: { email: "student@ai-study-hub.local" },
+    where: { email: "student@ai-hub.ap.vn" },
     update: {},
     create: {
-      email: "student@ai-study-hub.local",
+      email: "student@ai-hub.ap.vn",
       username: "aihub_student",
       passwordHash: studentPassword,
       type: "learner",
