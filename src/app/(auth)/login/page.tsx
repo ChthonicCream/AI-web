@@ -350,7 +350,7 @@ function LoginPage() {
             disabled={isPending || isPendingGoogle}
             className="h-12 w-full rounded-[10px] border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 flex items-center justify-center gap-2 cursor-pointer"
           >
-            <Image src="/images/google.svg" alt="Google" width={20} height={20} />
+            <Image src="/icons/auth/google.svg" alt="Google" width={20} height={20} />
             {t.auth.googleBtn}
           </Button>
 
