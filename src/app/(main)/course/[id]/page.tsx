@@ -34,14 +34,10 @@ import {
 import { useAuthStore } from "@/store/slices/auth.slice";
 import toast from "react-hot-toast";
 import { UserType } from "@/models/user.model";
-
-// interface PageProps {
-//   params: {
-//     id: string;
-//   };
-// }
+import { useT } from "@/lib/i18n/dictionary";
 
 export default function CourseDetailPage() {
+  const { t } = useT();
   const router = useRouter();
   const params = useParams();
   const slug = params?.id as string;
@@ -294,31 +290,31 @@ export default function CourseDetailPage() {
                 className={`px-8 py-3 font-medium rounded-full ${activeTab === "overview" ? "bg-primary-main text-white" : "bg-[#F4F6F8] text-gray-500 hover:bg-gray-200"}`}
                 onClick={() => scrollToSection("overview")}
               >
-                Tổng quan
+                {t.courseDetail.tabOverview}
               </button>
               <button
                 className={`px-8 py-3 font-medium rounded-full ${activeTab === "content" ? "bg-primary-main text-white" : "bg-[#F4F6F8] text-gray-500 hover:bg-gray-200"}`}
                 onClick={() => scrollToSection("content")}
               >
-                Nội dung
+                {t.courseDetail.tabContent}
               </button>
               <button
                 className={`px-8 py-3 font-medium rounded-full ${activeTab === "details" ? "bg-primary-main text-white" : "bg-[#F4F6F8] text-gray-500 hover:bg-gray-200"}`}
                 onClick={() => scrollToSection("details")}
               >
-                Chi tiết
+                {t.courseDetail.tabDetails}
               </button>
               <button
                 className={`px-8 py-3 font-medium rounded-full ${activeTab === "instructor" ? "bg-primary-main text-white" : "bg-[#F4F6F8] text-gray-500 hover:bg-gray-200"}`}
                 onClick={() => scrollToSection("instructor")}
               >
-                Người hướng dẫn
+                {t.courseDetail.tabInstructor}
               </button>
               <button
                 className={`px-8 py-3 font-medium rounded-full ${activeTab === "reviews" ? "bg-primary-main text-white" : "bg-[#F4F6F8] text-gray-500 hover:bg-gray-200"}`}
                 onClick={() => scrollToSection("reviews")}
               >
-                Đánh giá
+                {t.courseDetail.tabReviews}
               </button>
             </div>
 

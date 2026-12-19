@@ -21,6 +21,30 @@ mkdirSync(uploadDir, { recursive: true });
 
 const storage = memoryStorage();
 const maxFileSize = 25 * 1024 * 1024; // 25 MB
+const ALLOWED_EXTENSIONS = new Set([
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".webp",
+  ".gif",
+  ".pdf",
+  ".txt",
+  ".md",
+  ".csv",
+  ".json",
+  ".zip",
+  ".docx",
+  ".pptx",
+  ".xlsx",
+]);
+const BLOCKED_MIMES = new Set([
+  "text/html",
+  "application/javascript",
+  "text/javascript",
+  "image/svg+xml",
+  "application/x-msdownload",
+  "application/x-sh",
+]);
 
 @Controller("attachments")
 export class AttachmentsController {
@@ -67,6 +91,12 @@ export class AttachmentsController {
   private async uploadToStorage(
     file: Express.Multer.File,
   ): Promise<{ filename: string; url: string }> {
+    const ext = extname(file.originalname || "").toLowerCase();
+    const mime = (file.mimetype || "").toLowerCase();
+    if (BLOCKED_MIMES.has(mime) || (ext && !ALLOWED_EXTENSIONS.has(ext))) {
+      throw new BadRequestException("Unsupported file type");
+    }
+
     if (this.configureCloudinary()) {
       const folder =
         this.configService.get<string>("CLOUDINARY_FOLDER")?.trim() ||

@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   NotFoundException,
   Param,
@@ -11,7 +12,13 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
-import { AuthUser, CurrentUser, JwtAuthGuard } from "../../common/auth.guard";
+import {
+  AuthUser,
+  CurrentUser,
+  JwtAuthGuard,
+  Roles,
+  RolesGuard,
+} from "../../common/auth.guard";
 import { mapOrderPayment } from "../../common/mappers";
 
 @UseGuards(JwtAuthGuard)
@@ -142,6 +149,8 @@ export class OrdersController {
     return orders.map(mapOrderPayment);
   }
 
+  @UseGuards(RolesGuard)
+  @Roles("instructor", "admin")
   @Get("cms/orders")
   async getOrdersTeacher() {
     const orders = await this.prisma.order.findMany({
@@ -152,8 +161,23 @@ export class OrdersController {
     return orders.map(mapOrderPayment);
   }
 
+  private assertOrderAccess(order: { userId: string }, user: AuthUser) {
+    if (
+      user.isServiceToken ||
+      user.type === "admin" ||
+      user.type === "instructor" ||
+      order.userId === user.id
+    ) {
+      return;
+    }
+    throw new ForbiddenException("Access denied for this order");
+  }
+
   @Get("orders/:orderId")
-  async getOrderById(@Param("orderId") orderId: string) {
+  async getOrderById(
+    @CurrentUser() user: AuthUser,
+    @Param("orderId") orderId: string,
+  ) {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
       include: this.orderInclude,
@@ -161,15 +185,27 @@ export class OrdersController {
     if (!order || order.deletedAt) {
       throw new NotFoundException("Order not found");
     }
+    this.assertOrderAccess(order, user);
     return mapOrderPayment(order);
   }
 
   @Patch("orders/:orderId")
-  async updateOrder(@Param("orderId") orderId: string, @Body() body: any) {
+  async updateOrder(
+    @CurrentUser() user: AuthUser,
+    @Param("orderId") orderId: string,
+    @Body() body: any,
+  ) {
+    const existing = await this.prisma.order.findUnique({ where: { id: orderId } });
+    if (!existing || existing.deletedAt) {
+      throw new NotFoundException("Order not found");
+    }
+    this.assertOrderAccess(existing, user);
+    const isStaff =
+      user.isServiceToken || user.type === "admin" || user.type === "instructor";
     const order = await this.prisma.order.update({
       where: { id: orderId },
       data: {
-        ...(body.status !== undefined ? { status: body.status } : {}),
+        ...(isStaff && body.status !== undefined ? { status: body.status } : {}),
         ...(body.notes !== undefined ? { notes: body.notes } : {}),
       },
       include: this.orderInclude,
@@ -178,7 +214,15 @@ export class OrdersController {
   }
 
   @Delete("orders/:orderId")
-  async deleteOrder(@Param("orderId") orderId: string) {
+  async deleteOrder(
+    @CurrentUser() user: AuthUser,
+    @Param("orderId") orderId: string,
+  ) {
+    const existing = await this.prisma.order.findUnique({ where: { id: orderId } });
+    if (!existing || existing.deletedAt) {
+      throw new NotFoundException("Order not found");
+    }
+    this.assertOrderAccess(existing, user);
     await this.prisma.order.update({
       where: { id: orderId },
       data: { deletedAt: new Date() },
@@ -186,6 +230,8 @@ export class OrdersController {
     return { deleted: true };
   }
 
+  @UseGuards(RolesGuard)
+  @Roles("instructor", "admin")
   @Post("payments/manual/confirm/:orderId")
   async confirmManualPayment(@Param("orderId") orderId: string) {
     const order = await this.prisma.order.findUnique({
@@ -245,6 +291,8 @@ export class OrdersController {
     return mapOrderPayment(refreshed);
   }
 
+  @UseGuards(RolesGuard)
+  @Roles("instructor", "admin")
   @Post("payments/manual/cancel/:orderId")
   async cancelManualPayment(@Param("orderId") orderId: string) {
     const order = await this.prisma.order.findUnique({

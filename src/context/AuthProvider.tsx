@@ -1,24 +1,22 @@
 "use client";
-import { createContext, ReactNode, useContext } from "react";
+import { createContext, ReactNode, useContext, useEffect } from "react";
 import { useAuthStore } from "@/store/slices/auth.slice";
 import { User } from "@/models/user.model";
 import { useMe } from "@/hooks/queries/auth/useMe";
-import {useCategory} from "@/hooks/queries/category/useCategory";
-import {ICategory} from "@/api/types/category";
+import { useCategory } from "@/hooks/queries/category/useCategory";
+import { ICategory } from "@/api/types/category";
+import { useLanguageStore } from "@/store/slices/language.slice";
 
-// ✅ Define AuthContext Interface
 interface AuthContextType {
-  user: User | null; // Define a proper user type in the future
+  user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   categories?: ICategory[];
   signOut: () => void;
 }
 
-// ✅ Create Context
 const AuthContext = createContext<AuthContextType | null>(null);
 
-// ✅ Custom Hook to Access Context
 export const useAuthContext = () => {
   const context = useContext(AuthContext);
   if (!context) {
@@ -27,11 +25,17 @@ export const useAuthContext = () => {
   return context;
 };
 
-// ✅ AuthProvider Component
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { user, isAuthenticated, logout } = useAuthStore();
   const userQuery = useMe(isAuthenticated);
   const { data: categories } = useCategory();
+  const locale = useLanguageStore((s) => s.locale);
+
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = locale;
+    }
+  }, [locale]);
 
   return (
     <AuthContext.Provider

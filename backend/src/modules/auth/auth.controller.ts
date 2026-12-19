@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  Param,
+  Post,
+  UseGuards,
+} from "@nestjs/common";
 import { AuthService } from "./auth.service";
 import { AuthUser, CurrentUser, JwtAuthGuard } from "../../common/auth.guard";
 
@@ -14,6 +22,26 @@ export class AuthController {
   @Post("auth/login-google")
   loginGoogle(@Body() body: { accessToken?: string; idToken?: string }) {
     return this.authService.loginGoogle(body);
+  }
+
+  @Get("auth/github/config")
+  getGithubConfig() {
+    return this.authService.getGithubConfig();
+  }
+
+  @Post("auth/login-github")
+  loginGithub(@Body() body: { code: string; redirectUri?: string }) {
+    return this.authService.loginGithub(body);
+  }
+
+  @Post("auth/otp/request")
+  requestEmailOtp(@Body() body: { email: string }) {
+    return this.authService.requestEmailOtp(body.email);
+  }
+
+  @Post("auth/otp/verify")
+  verifyEmailOtp(@Body() body: { email: string; code: string }) {
+    return this.authService.verifyEmailOtp(body.email, body.code);
   }
 
   @Post("auth/register")
@@ -103,13 +131,31 @@ export class AuthController {
 
   @UseGuards(JwtAuthGuard)
   @Get("users/:id")
-  getUserById(@Param("id") id: string) {
+  getUserById(@CurrentUser() currentUser: AuthUser, @Param("id") id: string) {
+    if (
+      !currentUser.isServiceToken &&
+      currentUser.type !== "admin" &&
+      currentUser.id !== id
+    ) {
+      throw new ForbiddenException("Access denied");
+    }
     return this.authService.getUserById(id);
   }
 
   @UseGuards(JwtAuthGuard)
   @Post("users/:id")
-  updateUser(@Param("id") id: string, @Body() body: any) {
+  updateUser(
+    @CurrentUser() currentUser: AuthUser,
+    @Param("id") id: string,
+    @Body() body: any,
+  ) {
+    if (
+      !currentUser.isServiceToken &&
+      currentUser.type !== "admin" &&
+      currentUser.id !== id
+    ) {
+      throw new ForbiddenException("Access denied");
+    }
     return this.authService.updateUser(id, body);
   }
 

@@ -11,6 +11,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/slices/auth.slice";
 import toast from "react-hot-toast";
+import { useT } from "@/lib/i18n/dictionary";
 
 interface LessonItem {
   id: string;
@@ -67,6 +68,7 @@ export const CourseContent: React.FC<CourseContentProps> = ({
 }) => {
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
+  const { t } = useT();
 
   const sortedModules = useMemo(() => {
     if (!moduleData?.data) return [];
@@ -132,10 +134,10 @@ export const CourseContent: React.FC<CourseContentProps> = ({
     <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100 mb-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-6">
         <div>
-          <h3 className="text-xl font-bold text-[#212B36]">Nội dung khóa học</h3>
+          <h3 className="text-xl font-bold text-[#212B36]">{t.courseDetail.curriculum}</h3>
           {sortedModules.length > 0 && (
             <p className="text-sm text-gray-500 mt-1">
-              {sortedModules.length} chương · {totalLessons} bài học
+              {sortedModules.length} {t.courseDetail.chapters} · {totalLessons} {t.courseDetail.lessonsCount}
             </p>
           )}
         </div>
@@ -145,7 +147,7 @@ export const CourseContent: React.FC<CourseContentProps> = ({
             onClick={() => toggleAll(!allExpanded)}
             className="text-sm font-semibold text-primary-main hover:underline self-start sm:self-auto cursor-pointer"
           >
-            {allExpanded ? "Thu gọn tất cả" : "Mở rộng tất cả"}
+            {allExpanded ? t.courseDetail.collapseAll : t.courseDetail.expandAll}
           </button>
         )}
       </div>

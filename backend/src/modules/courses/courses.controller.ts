@@ -11,7 +11,7 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
-import { AuthUser, CurrentUser, JwtAuthGuard } from "../../common/auth.guard";
+import { AuthUser, CurrentUser, JwtAuthGuard, Roles, RolesGuard } from "../../common/auth.guard";
 import { CoursesService } from "./courses.service";
 
 @Controller()
@@ -50,49 +50,57 @@ export class CoursesController {
     return this.coursesService.listCourses(query, false);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Get("cms/courses")
   getCoursesCMS(@Query() query: Record<string, any>) {
     return this.coursesService.listCourses(query, true);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Get("cms/courses/:idOrSlug")
   getCourseCMSBySlug(@Param("idOrSlug") idOrSlug: string) {
     return this.coursesService.getCourseDetail(idOrSlug);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post("cms/courses")
   createCourse(@CurrentUser() user: AuthUser, @Body() body: any) {
     return this.coursesService.createCourse(user.id, body);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Patch("cms/courses/:id/metadata")
   updateCourse(@Param("id") id: string, @Body() body: any) {
     return this.coursesService.updateCourse(id, body);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post("cms/courses/:id/archive")
   archiveCourse(@Param("id") id: string) {
     return this.coursesService.setCourseStatus(id, "ARCHIVED");
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post("cms/courses/:id/draft")
   draftCourse(@Param("id") id: string) {
     return this.coursesService.setCourseStatus(id, "DRAFT");
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post("cms/courses/:id/publish")
   publishCourse(@Param("id") id: string) {
     return this.coursesService.setCourseStatus(id, "PUBLISHED");
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Delete("cms/courses/:id")
   deleteCourse(@Param("id") id: string) {
     return this.coursesService.deleteCourse(id);
@@ -160,7 +168,8 @@ export class CoursesController {
     return { data };
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Get("cms/courses/:courseId/modules")
   async getModulesCMS(@Param("courseId") courseId: string) {
     const data = await this.prisma.module.findMany({
@@ -176,7 +185,8 @@ export class CoursesController {
     return { data };
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post("cms/courses/:courseId/modules")
   async createModule(@Param("courseId") courseId: string, @Body() body: any) {
     const count = await this.prisma.module.count({ where: { courseId } });
@@ -190,7 +200,8 @@ export class CoursesController {
     });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Patch("cms/courses/:courseId/modules/reorder")
   async reorderModules(
     @Param("courseId") _courseId: string,
@@ -212,7 +223,8 @@ export class CoursesController {
     return { reordered: true };
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Patch("cms/courses/:courseId/modules/:moduleId")
   updateModule(@Param("moduleId") moduleId: string, @Body() body: any) {
     return this.prisma.module.update({
@@ -227,7 +239,8 @@ export class CoursesController {
     });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post("cms/courses/:courseId/modules/:moduleId/publish")
   publishModule(@Param("moduleId") moduleId: string) {
     return this.prisma.module.update({
@@ -236,7 +249,8 @@ export class CoursesController {
     });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post("cms/courses/:courseId/modules/:moduleId/archive")
   archiveModule(@Param("moduleId") moduleId: string) {
     return this.prisma.module.update({
@@ -245,7 +259,8 @@ export class CoursesController {
     });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Delete("cms/courses/:courseId/modules/:moduleId")
   async deleteModule(@Param("moduleId") moduleId: string) {
     await this.prisma.module.delete({ where: { id: moduleId } });
@@ -340,55 +355,64 @@ export class CoursesController {
     return this.prisma.lesson.update({ where: { id: lessonId }, data });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post("cms/courses/:courseId/modules/:moduleId/lessons/articles")
   createLessonArticle(@Param("moduleId") moduleId: string, @Body() body: any) {
     return this.createLesson(moduleId, "ARTICLE", body);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Patch("cms/courses/:courseId/modules/:moduleId/lessons/articles/:lessonId")
   updateLessonArticle(@Param("lessonId") lessonId: string, @Body() body: any) {
     return this.updateLesson(lessonId, body);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post("cms/courses/:courseId/modules/:moduleId/lessons/videos")
   createLessonVideo(@Param("moduleId") moduleId: string, @Body() body: any) {
     return this.createLesson(moduleId, "VIDEO", body);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Patch("cms/courses/:courseId/modules/:moduleId/lessons/videos/:lessonId")
   updateLessonVideo(@Param("lessonId") lessonId: string, @Body() body: any) {
     return this.updateLesson(lessonId, body);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post("cms/courses/:courseId/modules/:moduleId/lessons/quizzes")
   createLessonQuiz(@Param("moduleId") moduleId: string, @Body() body: any) {
     return this.createLesson(moduleId, "QUIZ", body);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Patch("cms/courses/:courseId/modules/:moduleId/lessons/quizzes/:lessonId")
   updateLessonQuiz(@Param("lessonId") lessonId: string, @Body() body: any) {
     return this.updateLesson(lessonId, body);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post("cms/courses/:courseId/modules/:moduleId/lessons/practices")
   createLessonPractice(@Param("moduleId") moduleId: string, @Body() body: any) {
     return this.createLesson(moduleId, "PRACTICE", body);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Patch("cms/courses/:courseId/modules/:moduleId/lessons/practices/:lessonId")
   updateLessonPractice(@Param("lessonId") lessonId: string, @Body() body: any) {
     return this.updateLesson(lessonId, body);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post("cms/courses/:courseId/modules/:moduleId/lessons/:lessonId/publish")
   publishLesson(@Param("lessonId") lessonId: string) {
     return this.prisma.lesson.update({
@@ -397,7 +421,8 @@ export class CoursesController {
     });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post("cms/courses/:courseId/modules/:moduleId/lessons/:lessonId/draft")
   draftLesson(@Param("lessonId") lessonId: string) {
     return this.prisma.lesson.update({
@@ -406,7 +431,8 @@ export class CoursesController {
     });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post("cms/courses/:courseId/modules/:moduleId/lessons/:lessonId/archive")
   archiveLesson(@Param("lessonId") lessonId: string) {
     return this.prisma.lesson.update({
@@ -415,7 +441,8 @@ export class CoursesController {
     });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Delete("cms/courses/:courseId/modules/:moduleId/lessons/:lessonId")
   async deleteLesson(@Param("lessonId") lessonId: string) {
     await this.prisma.lesson.delete({ where: { id: lessonId } });
@@ -471,7 +498,8 @@ export class CoursesController {
 
   // ==================== QUIZ QUESTIONS & OPTIONS ====================
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post("courses/:courseId/modules/:moduleId/lessons/:lessonId/questions")
   async createQuizQuestion(
     @Param("lessonId") lessonId: string,
@@ -500,7 +528,8 @@ export class CoursesController {
     });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Patch(
     "courses/:courseId/modules/:moduleId/lessons/:lessonId/questions/:questionId",
   )
@@ -519,7 +548,8 @@ export class CoursesController {
     });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post(
     "courses/:courseId/modules/:moduleId/lessons/:lessonId/questions/:questionId/publish",
   )
@@ -530,7 +560,8 @@ export class CoursesController {
     });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post(
     "courses/:courseId/modules/:moduleId/lessons/:lessonId/questions/:questionId/draft",
   )
@@ -541,7 +572,8 @@ export class CoursesController {
     });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post(
     "courses/:courseId/modules/:moduleId/lessons/:lessonId/questions/:questionId/archive",
   )
@@ -552,7 +584,8 @@ export class CoursesController {
     });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post(
     "courses/:courseId/modules/:moduleId/lessons/:lessonId/questions/:questionId/options",
   )
@@ -567,7 +600,8 @@ export class CoursesController {
     });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Patch(
     "courses/:courseId/modules/:moduleId/lessons/:lessonId/questions/:questionId/options/:optionId",
   )
@@ -584,7 +618,8 @@ export class CoursesController {
     });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Delete(
     "courses/:courseId/modules/:moduleId/lessons/:lessonId/questions/:questionId/options/:optionId",
   )
@@ -603,7 +638,8 @@ export class CoursesController {
     });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Get("cms/courses/:courseId/faqs")
   getFAQsCMS(@Param("courseId") courseId: string) {
     return this.prisma.faq.findMany({
@@ -612,7 +648,8 @@ export class CoursesController {
     });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post("cms/courses/:courseId/faqs")
   createFAQ(@Param("courseId") courseId: string, @Body() body: any) {
     return this.prisma.faq.create({
@@ -626,7 +663,8 @@ export class CoursesController {
     });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Patch("cms/courses/:courseId/faqs/:faqId")
   updateFAQ(@Param("faqId") faqId: string, @Body() body: any) {
     return this.prisma.faq.update({
@@ -640,14 +678,16 @@ export class CoursesController {
     });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Delete("cms/courses/:courseId/faqs/:faqId")
   async deleteFAQ(@Param("faqId") faqId: string) {
     await this.prisma.faq.delete({ where: { id: faqId } });
     return { deleted: true };
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post("cms/courses/:courseId/faqs/:faqId/publish")
   publishFAQ(@Param("faqId") faqId: string) {
     return this.prisma.faq.update({
@@ -656,7 +696,8 @@ export class CoursesController {
     });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post("cms/courses/:courseId/faqs/:faqId/draft")
   draftFAQ(@Param("faqId") faqId: string) {
     return this.prisma.faq.update({

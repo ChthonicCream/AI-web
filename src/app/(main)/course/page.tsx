@@ -11,8 +11,10 @@ import {
   SortOption,
 } from "@/api/types/course.type";
 import { useDebounce } from "@/hooks/useDebounce";
+import { useT } from "@/lib/i18n/dictionary";
 
 function CoursePage() {
+  const { t } = useT();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOption, setSortOption] = useState("Nổi bật");
@@ -179,15 +181,15 @@ function CoursePage() {
         <div className="flex flex-col items-center justify-center h-full">
           <div className="flex flex-col md:flex-row items-center md:gap-8">
             <div className="text-5xl font-bold text-[#212B36]">
-              Tất cả khoá học
+              {t.catalog.title}
             </div>
             <div className="mt-2 md:mt-0 font-light text-primary-main border bg-[#D14EA81F] border-white px-4 py-2 rounded-full">
-              🎉 {coursesData?.meta?.total || coursesData?.data?.length || 0} Khóa học
+              🎉 {coursesData?.meta?.total || coursesData?.data?.length || 0} {t.catalog.coursesBadge}
             </div>
           </div>
           <p className="text-[#212B36] mt-2">
-            Trang chủ {">  "}{" "}
-            <span className="text-gray-400 ml-2">Khám phá khoá học</span>
+            {t.catalog.homeBreadcrumb} {">  "}{" "}
+            <span className="text-gray-400 ml-2">{t.catalog.exploreBreadcrumb}</span>
           </p>
         </div>
       </div>
@@ -195,10 +197,10 @@ function CoursePage() {
       <div className="bg-white w-full px-4 md:px-20 md:py-20 py-14">
         <div className="flex flex-col gap-4 justify-center items-center">
           <div className="text-3xl font-bold text-[#212B36]">
-            Các khóa học giúp bạn bắt đầu
+            {t.catalog.featuredTitle}
           </div>
           <div className="text-[#637381] mt-1">
-            Khám phá các khóa học từ các chuyên gia giàu kinh nghiệm thực tế.
+            {t.catalog.featuredSubtitle}
           </div>
           <CourseTab
             courses={courseTabData?.data || []}
@@ -217,17 +219,17 @@ function CoursePage() {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <div className="text-3xl font-bold text-[#212B36]">
-                Tất cả khóa học
+                {t.catalog.title}
               </div>
               <div className="text-sm text-gray-500 mt-1">
-                {coursesData?.meta?.total || 0} kết quả được tìm thấy
+                {coursesData?.meta?.total || 0} {t.catalog.resultsFound}
               </div>
             </div>
             <div className="inline-flex items-center gap-1.5 bg-white p-1.5 rounded-xl border border-gray-200 shadow-xs self-start">
               {[
-                { key: "all", label: "Tất cả / All" },
-                { key: "bilingual", label: "Song ngữ (VI + EN)" },
-                { key: "en", label: "English (EN)" },
+                { key: "all", label: t.catalog.langAll },
+                { key: "bilingual", label: t.catalog.langBilingual },
+                { key: "en", label: t.catalog.langEn },
               ].map((opt) => (
                 <button
                   key={opt.key}
@@ -250,7 +252,7 @@ function CoursePage() {
             <div className="relative w-full sm:max-w-[320px]">
               <input
                 type="text"
-                placeholder="Tìm kiếm..."
+                placeholder={t.catalog.searchPlaceholder}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10 pr-10 py-2.5 w-full rounded-lg border border-gray-200 focus:outline-none focus:ring-1 focus:ring-primary-main focus:border-primary-main"
@@ -444,7 +446,7 @@ function CoursePage() {
                       imageUrl={course.thumbnail}
                       category={course.category.title}
                       courseName={course.title}
-                      instructor={`Giảng viên: ${course?.owner.fullName}`}
+                      instructor={`${t.catalog.instructorPrefix}: ${course?.owner.fullName}`}
                       lessonCount={course.totalLesson}
                       badge={course.label}
                       studentCount={course.enrollmentCnt}

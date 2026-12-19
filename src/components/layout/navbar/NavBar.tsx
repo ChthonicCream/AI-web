@@ -23,6 +23,7 @@ import { ICategory } from "@/api/types/category";
 import { useCreateCart, useGetCart } from "@/hooks/queries/cart/useCartApi";
 import { useAuthStore } from "@/store/slices/auth.slice";
 import { useLanguageStore } from "@/store/slices/language.slice";
+import { useT } from "@/lib/i18n/dictionary";
 
 function Navbar() {
   const pathname = usePathname();
@@ -38,7 +39,14 @@ function Navbar() {
   );
   const [mounted, setMounted] = useState(false);
   const user = useAuthStore((s) => s.user);
-  const { locale, toggleLocale } = useLanguageStore();
+  const { locale, toggleLocale, setLessonLangMode } = useLanguageStore();
+  const { t } = useT();
+
+  const handleToggleLocale = () => {
+    const next = locale === "vi" ? "en" : "vi";
+    toggleLocale();
+    setLessonLangMode(next === "en" ? "en" : "both");
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -240,11 +248,7 @@ function Navbar() {
                 <DropdownMenuTrigger className="hidden lg:block focus-visible:outline-none">
                   <div className="flex gap-2 items-center cursor-pointer bg-[#919EAB14] p-1.5 rounded-md">
                     <div className="bg-white px-1.5 py-1 rounded-md">
-                      {selectedCategory
-                        ? selectedCategory.title
-                        : locale === "en"
-                          ? "Explore"
-                          : "Khám phá"}
+                      {selectedCategory ? selectedCategory.title : t.nav.explore}
                     </div>
                     <ArrowDown2 size={16} color="#27272A" />
                   </div>
@@ -305,7 +309,7 @@ function Navbar() {
                   {/*</Button>*/}
                   <button
                     type="button"
-                    onClick={toggleLocale}
+                    onClick={handleToggleLocale}
                     aria-label="Toggle language"
                     className="px-2.5 py-1 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-bold text-slate-700 cursor-pointer transition-colors"
                   >
@@ -344,16 +348,14 @@ function Navbar() {
                 ) : (
                   <div className="lg:flex gap-2 items-center hidden">
                     <Button variant="ghost" className="h-10">
-                      <Link href={Routes.login}>
-                        {mounted && locale === "en" ? "Sign In" : "Đăng nhập"}
-                      </Link>
+                      <Link href={Routes.login}>{t.nav.login}</Link>
                     </Button>
                     <Button
                       variant="default"
                       className="bg-primary-main h-10  shadow-md hover:shadow-xl hover:shadow-primary-main/20 transition-shadow duration-300 text-[#FFFFFF] px-4 py-1.5 rounded-[10px]"
                     >
                       <Link href={Routes.login} className="text-[#FFFFFF]">
-                        {mounted && locale === "en" ? "Start Free" : "Bắt đầu miễn phí"}
+                        {t.nav.startFree}
                       </Link>
                     </Button>
                   </div>

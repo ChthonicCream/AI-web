@@ -1,11 +1,14 @@
+"use client";
 import React from "react";
 import IconTickGreen from "../../../public/icons/IconTickGreen";
+import { useT } from "@/lib/i18n/dictionary";
 
 interface ICourseOverview {
   courseDetail?: string[];
 }
 
 export const CourseOverview: React.FC<ICourseOverview> = ({ courseDetail }) => {
+  const { t } = useT();
   const defaultData = ["Thật nhiều kiến thức mới và bổ ích"];
 
   const learningPoints =
@@ -22,7 +25,7 @@ export const CourseOverview: React.FC<ICourseOverview> = ({ courseDetail }) => {
   return (
     <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100 mb-8">
       <h3 className="text-xl font-bold text-[#212B36] mb-5">
-        Những gì bạn sẽ học được
+        {t.courseDetail.whatYouLearn}
       </h3>
 
       <div className="grid md:grid-cols-2 gap-3.5">

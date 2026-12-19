@@ -31,6 +31,10 @@ model User {
   isEmailVerified        Boolean              @default(false)
   emailVerificationCode  String?
   resetPasswordToken     String?
+  resetPasswordExpiresAt DateTime?
+  emailOtpCode           String?
+  emailOtpExpiresAt      DateTime?
+  githubId               String?              @unique
   status                 String               @default("active")
   createdAt              DateTime             @default(now())
   updatedAt              DateTime             @updatedAt
@@ -46,6 +50,7 @@ model User {
   enrollments            Enrollment[]
   quizAttempts           QuizAttempt[]
   practiceSubmissions    PracticeSubmission[]
+  lessonProgress         LessonProgress[]
 }
 
 model Category {
@@ -154,6 +159,21 @@ model Lesson {
   questions        QuizQuestion[]
   attempts         QuizAttempt[]
   submissions      PracticeSubmission[]
+  progress         LessonProgress[]
+}
+
+model LessonProgress {
+  id          String   @id @default(cuid())
+  userId      String
+  courseId    String
+  lessonId    String
+  completedAt DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([userId, courseId])
 }
 
 model LessonNote {

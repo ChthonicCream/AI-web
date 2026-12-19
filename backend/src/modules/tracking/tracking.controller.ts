@@ -272,4 +272,59 @@ export class TrackingController {
       },
     });
   }
+
+  private async computeCourseProgress(userId: string, courseId: string) {
+    const [totalLessons, doneRows] = await Promise.all([
+      this.prisma.lesson.count({
+        where: {
+          status: "PUBLISHED",
+          module: { courseId, status: "PUBLISHED" },
+        },
+      }),
+      this.prisma.lessonProgress.findMany({
+        where: { userId, courseId },
+        select: { lessonId: true },
+      }),
+    ]);
+    const completedLessonIds = doneRows.map((r) => r.lessonId);
+    const completedCount = completedLessonIds.length;
+    const completionRate =
+      totalLessons > 0
+        ? Math.min(100, Math.round((completedCount / totalLessons) * 100))
+        : 0;
+    return {
+      courseId,
+      totalLessons,
+      completedCount,
+      completionRate,
+      completedLessonIds,
+    };
+  }
+
+  @Get("courses/:courseId/progress")
+  getCourseProgress(
+    @CurrentUser() user: AuthUser,
+    @Param("courseId") courseId: string,
+  ) {
+    return this.computeCourseProgress(user.id, courseId);
+  }
+
+  @Post("courses/:courseId/lessons/:lessonId/complete")
+  async completeLesson(
+    @CurrentUser() user: AuthUser,
+    @Param("courseId") courseId: string,
+    @Param("lessonId") lessonId: string,
+  ) {
+    await this.prisma.lessonProgress.upsert({
+      where: { userId_lessonId: { userId: user.id, lessonId } },
+      update: { completedAt: new Date() },
+      create: { userId: user.id, courseId, lessonId },
+    });
+    const summary = await this.computeCourseProgress(user.id, courseId);
+    await this.prisma.enrollment.updateMany({
+      where: { userId: user.id, productId: courseId, deletedAt: null },
+      data: { completionRate: summary.completionRate },
+    });
+    return { completed: true, ...summary };
+  }
 }

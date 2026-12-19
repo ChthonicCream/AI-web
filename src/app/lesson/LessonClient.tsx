@@ -286,7 +286,13 @@ export function LessonClient() {
           />
         );
       case "doc":
-        return <DocumentLesson data={initValue} />;
+        return (
+          <DocumentLesson
+            data={initValue}
+            courseId={courseDetail?.id}
+            courseTitle={courseDetail?.title}
+          />
+        );
       case "quiz":
         return <QuizLesson dataLesson={initValue} dataCourse={courseDetail} />;
       case "exercise":

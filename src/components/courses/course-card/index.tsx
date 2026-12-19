@@ -5,6 +5,7 @@ import { Edit, Trash } from "iconsax-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/slices/auth.slice";
+import { useT } from "@/lib/i18n/dictionary";
 
 interface CourseCardProps {
   courseId?: string;
@@ -45,6 +46,7 @@ function CourseCard({
 }: CourseCardProps) {
   const router = useRouter();
   const user = useAuthStore();
+  const { t } = useT();
 
   const getBadgeColor = () => {
     switch (badge) {
@@ -126,18 +128,18 @@ function CourseCard({
             <span className="mr-1">
               <IconBook />
             </span>{" "}
-            {lessonCount} Bài học
+            {lessonCount} {t.catalog.lessons}
           </div>
           <div className="flex items-center text-gray-500">
             <span className="mr-1">
               <IconUser />
             </span>{" "}
-            {studentCount} Người học
+            {studentCount} {t.catalog.students}
           </div>
         </div>
         {(Number(currentPrice || 0) === 0 && Number(originalPrice || 0) === 0) || isFree ? (
           <div className="inline-block text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 mb-2">
-            Miễn phí / Free
+            {t.catalog.freeBadge}
           </div>
         ) : (
           <div className="flex items-center">

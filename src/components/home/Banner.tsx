@@ -6,16 +6,13 @@ import { useRouter } from "next/navigation";
 import { Routes } from "@/lib/routes/routes";
 import { useAuthStore } from "@/store/slices/auth.slice";
 import { ArrowRight } from "iconsax-react";
-
-const checklist = [
-  "Học từ nền tảng đến chuyên sâu",
-  "Thực hành qua dự án thực tế",
-  "Chủ động học theo tốc độ của bạn",
-];
+import { useT } from "@/lib/i18n/dictionary";
 
 export function Banner() {
   const router = useRouter();
-  const { isAuthenticated } = useAuthStore.getState();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const { t } = useT();
+  const checklist = [t.hero.check1, t.hero.check2, t.hero.check3];
 
   const handleNavigateToCourse = () => {
     if (!isAuthenticated) {
@@ -54,13 +51,13 @@ export function Banner() {
           <div className="flex w-full flex-col gap-4 text-text-primary">
             {/* Title overflows left column in Figma (462px > 340px) — keep visible */}
             <h1 className="font-heading text-[40px] font-extrabold leading-[50px] md:text-[56px] md:leading-[70px] xl:w-max xl:text-[72px] xl:leading-[90px]">
-              <span className="block">Làm Chủ</span>
-              <span className="block">Công Nghệ AI</span>
+              <span className="block">{t.hero.titleLine1}</span>
+              <span className="block">{t.hero.titleLine2}</span>
             </h1>
             <p className="max-w-[340px] text-base leading-6 md:text-xl md:leading-[30px]">
-              Chúng tôi không chỉ dạy code.
+              {t.hero.subtitleLine1}
               <br />
-              Chúng tôi kiến tạo tương lai.
+              {t.hero.subtitleLine2}
             </p>
           </div>
 
@@ -85,7 +82,7 @@ export function Banner() {
             onClick={handleNavigateToCourse}
             className="inline-flex h-12 w-fit shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary-main px-[22px] py-[11px] text-[15px] font-bold leading-[26px] text-white transition-opacity hover:opacity-90"
           >
-            Bắt đầu miễn phí
+            {t.hero.cta}
             <ArrowRight size="24" color="#FFF"/>
           </button>
         </div>
@@ -116,7 +113,7 @@ export function Banner() {
               +96,3%
             </p>
             <p className="text-base leading-6 text-text-primary md:text-xl md:leading-[30px]">
-              Học viên tự tin hơn khi học và ứng dụng lập trình.
+              {t.hero.statText}
             </p>
           </div>
         </div>

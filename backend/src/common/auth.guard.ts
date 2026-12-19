@@ -1,11 +1,14 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
+  SetMetadata,
   UnauthorizedException,
   createParamDecorator,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { Reflector } from "@nestjs/core";
 import { JwtService } from "@nestjs/jwt";
 import { timingSafeEqual } from "crypto";
 
@@ -14,6 +17,18 @@ export interface AuthUser {
   email: string;
   type: string;
   isServiceToken?: boolean;
+}
+
+export const ROLES_KEY = "roles";
+export const Roles = (...roles: string[]) => SetMetadata(ROLES_KEY, roles);
+
+export function getJwtSecret(configService: ConfigService): string {
+  const secret = configService.get<string>("JWT_SECRET")?.trim();
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("JWT_SECRET must be set in production");
+  }
+  return "dev-secret";
 }
 
 function safeTokenMatch(provided: string, expected: string): boolean {
@@ -58,7 +73,7 @@ export class JwtAuthGuard implements CanActivate {
 
     try {
       const payload = await this.jwtService.verifyAsync(token, {
-        secret: this.configService.get<string>("JWT_SECRET") || "dev-secret",
+        secret: getJwtSecret(this.configService),
       });
       req.user = {
         id: payload.sub || payload.id,
@@ -97,7 +112,7 @@ export class OptionalJwtAuthGuard implements CanActivate {
 
     try {
       const payload = await this.jwtService.verifyAsync(token, {
-        secret: this.configService.get<string>("JWT_SECRET") || "dev-secret",
+        secret: getJwtSecret(this.configService),
       });
       req.user = {
         id: payload.sub || payload.id,
@@ -108,6 +123,30 @@ export class OptionalJwtAuthGuard implements CanActivate {
       // Optional guard ignores invalid tokens
     }
     return true;
+  }
+}
+
+@Injectable()
+export class RolesGuard implements CanActivate {
+  constructor(private readonly reflector: Reflector) {}
+
+  canActivate(context: ExecutionContext): boolean {
+    const requiredRoles = this.reflector.getAllAndOverride<string[]>(ROLES_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (!requiredRoles || requiredRoles.length === 0) {
+      return true;
+    }
+    const req = context.switchToHttp().getRequest();
+    const user: AuthUser | undefined = req.user;
+    if (!user) {
+      throw new UnauthorizedException("Authentication required");
+    }
+    if (user.isServiceToken || requiredRoles.includes(user.type)) {
+      return true;
+    }
+    throw new ForbiddenException("Insufficient permissions");
   }
 }
 

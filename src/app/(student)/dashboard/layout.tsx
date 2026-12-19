@@ -30,6 +30,7 @@ import { useTeacher } from "@/hooks/queries/dashboard/useTeacher";
 import { InstructorProfile, LearnerProfile } from "@/api/types/intructor.type";
 import { useCartStore } from "@/store/slices/cart.slice";
 import { Routes } from "@/lib/routes/routes";
+import { useT } from "@/lib/i18n/dictionary";
 
 export default function DashboardLayout({
   children,
@@ -37,6 +38,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const { t } = useT();
   const { logout, isTeacher, isAuthenticated } = useAuthStore();
   const user = useAuthStore((s) => s.user);
   const router = useRouter();
@@ -155,7 +157,7 @@ export default function DashboardLayout({
                             ?.totalCourses
                         : (learnerProfileData as LearnerProfile)?.data
                             ?.totalCoursesEnrolled}{" "}
-                      Khóa học đã đăng ký
+                      {t.dashboard.enrolledCourses}
                     </span>
                   </div>
                 )}
@@ -173,7 +175,7 @@ export default function DashboardLayout({
           {/* Sidebar Navigation */}
           <div className="bg-white rounded-lg border border-gray-200 p-6">
             <div className="text-sm font-medium uppercase text-gray-500 mb-4">
-              CHÀO MỪNG{mounted && user?.fullName ? `, ${user.fullName}` : ""}
+              {t.dashboard.welcome}{mounted && user?.fullName ? `, ${user.fullName}` : ""}
             </div>
 
             <nav className="space-y-1">
@@ -194,7 +196,7 @@ export default function DashboardLayout({
                     isActive("/dashboard") ? "font-medium text-blue-600" : ""
                   }
                 >
-                  Tổng quan
+                  {t.dashboard.overview}
                 </span>
               </Link>
 
@@ -217,7 +219,7 @@ export default function DashboardLayout({
                       : ""
                   }
                 >
-                  Hồ sơ
+                  {t.dashboard.profile}
                 </span>
               </Link>
 
@@ -243,7 +245,7 @@ export default function DashboardLayout({
                         : ""
                     }
                   >
-                    Khóa học đã đăng ký
+                    {t.dashboard.enrolledCourses}
                   </span>
                 </Link>
               )}
@@ -270,7 +272,7 @@ export default function DashboardLayout({
                         : ""
                     }
                   >
-                    Yêu thích
+                    {t.dashboard.favorites}
                   </span>
                 </Link>
               )}
@@ -294,7 +296,7 @@ export default function DashboardLayout({
                       : ""
                   }
                 >
-                  Đánh giá
+                  {t.dashboard.reviews}
                 </span>
               </Link>
 
@@ -320,7 +322,7 @@ export default function DashboardLayout({
                         : ""
                     }
                   >
-                    Điểm kiểm tra
+                    {t.dashboard.testScores}
                   </span>
                 </Link>
               )}
@@ -349,7 +351,7 @@ export default function DashboardLayout({
                         : ""
                     }
                   >
-                    Lịch sử mua hàng
+                    {t.dashboard.purchaseHistory}
                   </span>
                 </Link>
               )}
@@ -543,7 +545,7 @@ export default function DashboardLayout({
                         : ""
                     }
                   >
-                    Cài đặt
+                    {t.dashboard.settings}
                   </span>
                 </Link>
 
@@ -557,7 +559,7 @@ export default function DashboardLayout({
                   className="flex cursor-pointer items-center px-3 py-3 text-gray-700 hover:bg-gray-50 rounded-lg"
                 >
                   <LogOut className="w-5 h-5 mr-3" />
-                  <span>Đăng xuất</span>
+                  <span>{t.dashboard.logout}</span>
                 </div>
               </nav>
             </div>

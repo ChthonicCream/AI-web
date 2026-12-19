@@ -3,6 +3,7 @@ import { useQuizStore } from "@/store/slices/lesson.slice";
 import { useCreateAttemptsQuiz } from "@/hooks/queries/tracking/useTracking";
 import { ArrowRotateLeft } from "iconsax-react";
 import { useMemo } from "react";
+import { useT } from "@/lib/i18n/dictionary";
 
 interface ItemQuizProps {
   changeTab: (tab: string) => void;
@@ -22,6 +23,7 @@ export default function ItemQuiz({
   dataTracking,
 }: ItemQuizProps) {
   const setQuizStarted = useQuizStore((state) => state.setQuizStarted);
+  const { t } = useT();
 
   const createLessonQuiz = useCreateAttemptsQuiz(
     dataCourse?.id as string,
@@ -62,25 +64,25 @@ export default function ItemQuiz({
         <div>
           <div className="text-lg font-semibold">{data?.title}</div>
           <div className="text-sm font-normal text-secondary">
-            Bạn cần ít nhất{" "}
+            {t.lesson.passingNote}{" "}
             {data?.passingScore ?? 70}
-            % điểm để vượt qua.
+            {t.lesson.passingSuffix}
           </div>
           <div className="flex items-center gap-8 mt-4">
             <div>
               <div className="text-sm font-semibold text-gray-700">
-                Điểm tối đa
+                {t.lesson.maxScore}
               </div>
               <div className="text-sm font-normal text-gray-500">
-                {type === "PRACTICE" ? 100 : maxPossibleScore} điểm
+                {type === "PRACTICE" ? 100 : maxPossibleScore} {t.lesson.points}
               </div>
             </div>
             <div>
               <div className="text-sm font-semibold text-gray-700">
-                Thời gian
+                {t.lesson.duration}
               </div>
               <div className="text-sm font-normal text-gray-500">
-                {durationMinutes} phút
+                {durationMinutes} {t.lesson.minutes}
               </div>
             </div>
           </div>
@@ -92,7 +94,7 @@ export default function ItemQuiz({
           role="presentation"
           className="bg-primary-main cursor-pointer px-4 py-2 h-max gap-1 flex-shrink-0 flex rounded-xl text-white text-sm font-semibold"
         >
-          {dataTracking?.totalAttempt > 0 ? "Thử lại" : "Bắt đầu"}
+          {dataTracking?.totalAttempt > 0 ? t.lesson.retry : t.lesson.start}
           {dataTracking?.totalAttempt > 0 ? (
             <ArrowRotateLeft size="20" color="#fff" />
           ) : (

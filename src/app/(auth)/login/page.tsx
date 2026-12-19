@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -15,10 +15,14 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Loader2, Eye, EyeOff } from "lucide-react";
+import { Loader2, Eye, EyeOff, Github, Mail, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useGoogleLogin } from "@react-oauth/google";
 import Link from "next/link";
+import api from "@/api/api";
+import { useAuthStore } from "@/store/slices/auth.slice";
+import { useT } from "@/lib/i18n/dictionary";
+import toast from "react-hot-toast";
 
 const loginSchema = z.object({
   email: z
@@ -37,38 +41,111 @@ const inputClassName =
   "h-[54px] w-full rounded-[10px] border border-[rgba(145,158,171,0.32)] px-3.5 text-base leading-6 placeholder:text-text-disabled focus-visible:border-primary-main focus-visible:ring-primary-main/20";
 
 function LoginPage() {
+  const { t, locale } = useT();
   const { mutate: login, isPending, error } = useLogin();
   const {
     mutate: loginGoogle,
     isPending: isPendingGoogle,
     error: errorGoogle,
   } = useLoginGoogleMain();
+  const setAuth = useAuthStore((s) => s.setAuth);
 
+  const [authTab, setAuthTab] = useState<"password" | "otp">("password");
   const [showPassword, setShowPassword] = useState(false);
+  const [otpEmail, setOtpEmail] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [otpRequested, setOtpRequested] = useState(false);
+  const [otpBusy, setOtpBusy] = useState(false);
+  const [otpMsg, setOtpMsg] = useState("");
+  const [otpErr, setOtpErr] = useState("");
+  const [githubConfig, setGithubConfig] = useState<{ enabled: boolean; clientId: string }>({
+    enabled: false,
+    clientId: "",
+  });
   const router = useRouter();
+
+  useEffect(() => {
+    api
+      .get("/auth/github/config")
+      .then((res) => {
+        if (res.data?.enabled && res.data?.clientId) {
+          setGithubConfig({ enabled: true, clientId: res.data.clientId });
+        }
+      })
+      .catch(() => {
+        // GitHub OAuth optional
+      });
+  }, []);
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-    },
+    defaultValues: { email: "", password: "" },
   });
 
   const onSubmit = (data: LoginFormData) => {
     login(data);
   };
 
+  const handleDemoStudent = () => {
+    login({
+      email: "student@ai-study-hub.local",
+      password: "Student123!",
+    });
+  };
+
+  const handleRequestOtp = async () => {
+    setOtpErr("");
+    setOtpMsg("");
+    if (!otpEmail.trim()) {
+      setOtpErr(locale === "en" ? "Please enter your email." : "Vui lòng nhập email.");
+      return;
+    }
+    setOtpBusy(true);
+    try {
+      const res = await api.post("/auth/otp/request", { email: otpEmail.trim() });
+      setOtpMsg(res.data?.message || "");
+      if (res.data?.emailSent) {
+        setOtpRequested(true);
+      } else {
+        setOtpErr(
+          locale === "en"
+            ? "Email delivery is not configured yet on the server. Use Password, Google, or Demo Student."
+            : "Server chưa cấu hình gửi email OTP (RESEND_API_KEY). Vui lòng dùng Mật khẩu, Google hoặc Demo.",
+        );
+      }
+    } catch (err: any) {
+      setOtpErr(err?.response?.data?.message || "Could not send OTP.");
+    } finally {
+      setOtpBusy(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    setOtpErr("");
+    setOtpBusy(true);
+    try {
+      const res = await api.post("/auth/otp/verify", {
+        email: otpEmail.trim(),
+        code: otpCode.trim(),
+      });
+      if (res.data?.user && res.data?.accessToken) {
+        setAuth(res.data.user, res.data.accessToken);
+        toast.success(locale === "en" ? "Signed in!" : "Đăng nhập thành công!");
+        router.push("/dashboard/courses");
+      }
+    } catch (err: any) {
+      setOtpErr(err?.response?.data?.message || "Invalid or expired code.");
+    } finally {
+      setOtpBusy(false);
+    }
+  };
+
   const googleLogin = useGoogleLogin({
     onSuccess: async (response) => {
-      try {
-        loginGoogle({
-          accessToken: response.access_token,
-          idToken: "",
-        });
-      } catch (error) {
-        console.error("Error processing Google login:", error);
-      }
+      loginGoogle({
+        accessToken: response.access_token,
+        idToken: "",
+      });
     },
     onError: (error) => {
       console.error("Google login error:", error);
@@ -77,146 +154,230 @@ function LoginPage() {
     flow: "implicit",
   });
 
-  const handleGoogleLogin = () => {
-    googleLogin();
-  };
-
-  const togglePasswordVisibility = () => {
-    setShowPassword(!showPassword);
+  const handleGithubLogin = () => {
+    if (!githubConfig.enabled || !githubConfig.clientId) return;
+    const redirectUri = `${window.location.origin}/github/callback`;
+    const url = `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(
+      githubConfig.clientId,
+    )}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=user:email`;
+    window.location.href = url;
   };
 
   return (
-    <div className="flex w-full flex-col items-center gap-10">
+    <div className="flex w-full flex-col items-center gap-7">
       <div className="flex w-full flex-col items-center gap-2 text-center">
         <h1 className="text-[32px] font-normal leading-[48px] text-text-primary">
-          Đăng nhập
+          {t.auth.signInTitle}
         </h1>
         <p className="flex flex-wrap items-center justify-center gap-1 text-sm leading-[22px]">
-          <span className="text-text-primary">
-            Bạn chưa phải là thành viên?
-          </span>
+          <span className="text-text-primary">{t.auth.noAccount}</span>
           <button
             type="button"
             onClick={() => router.push("/register")}
             className="cursor-pointer text-sm font-semibold leading-[22px] text-primary-main hover:underline"
           >
-            Đăng ký
+            {t.auth.signUp}
           </button>
         </p>
       </div>
 
-      <div className="flex w-full flex-col gap-6">
-        <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(onSubmit)}
-            className="flex w-full flex-col gap-6"
-          >
-            {(error || errorGoogle) && (
-              <div className="rounded-[10px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-                {error?.message ||
-                  errorGoogle?.message ||
-                  "Đã xảy ra lỗi khi đăng nhập. Vui lòng thử lại."}
-              </div>
-            )}
+      {/* Auth Method Toggle */}
+      <div className="grid grid-cols-2 w-full bg-slate-100 p-1 rounded-xl">
+        <button
+          type="button"
+          onClick={() => setAuthTab("password")}
+          className={`py-2 text-sm font-semibold rounded-lg cursor-pointer transition-colors ${
+            authTab === "password"
+              ? "bg-white text-slate-900 shadow-sm"
+              : "text-slate-600 hover:text-slate-900"
+          }`}
+        >
+          {t.auth.tabPassword}
+        </button>
+        <button
+          type="button"
+          onClick={() => setAuthTab("otp")}
+          className={`py-2 text-sm font-semibold rounded-lg cursor-pointer transition-colors inline-flex items-center justify-center gap-1.5 ${
+            authTab === "otp"
+              ? "bg-white text-slate-900 shadow-sm"
+              : "text-slate-600 hover:text-slate-900"
+          }`}
+        >
+          <Mail size={15} />
+          {t.auth.tabOtp}
+        </button>
+      </div>
 
-            <FormField
-              control={form.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormControl>
-                    <Input
-                      type="email"
-                      placeholder="Email"
-                      className={inputClassName}
-                      disabled={isPending || isPendingGoogle}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+      <div className="flex w-full flex-col gap-5">
+        {authTab === "password" ? (
+          <Form {...form}>
+            <form
+              onSubmit={form.handleSubmit(onSubmit)}
+              className="flex w-full flex-col gap-5"
+            >
+              {(error || errorGoogle) && (
+                <div className="rounded-[10px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+                  {error?.message ||
+                    errorGoogle?.message ||
+                    "Sign-in failed. Please try again."}
+                </div>
               )}
-            />
 
-            <FormField
-              control={form.control}
-              name="password"
-              render={({ field }) => (
-                <FormItem>
-                  <FormControl>
-                    <div className="relative">
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
                       <Input
-                        type={showPassword ? "text" : "password"}
-                        placeholder="Mật khẩu"
-                        className={`${inputClassName} pr-12`}
+                        type="email"
+                        placeholder="Email"
+                        className={inputClassName}
                         disabled={isPending || isPendingGoogle}
                         {...field}
                       />
-                      <button
-                        type="button"
-                        onClick={togglePasswordVisibility}
-                        className="absolute right-1 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-text-secondary hover:text-text-primary"
-                        disabled={isPending || isPendingGoogle}
-                        aria-label={
-                          showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"
-                        }
-                      >
-                        {showPassword ? (
-                          <Eye className="size-5" />
-                        ) : (
-                          <EyeOff className="size-5" />
-                        )}
-                      </button>
-                    </div>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-            <div className="flex justify-end">
-              <Link
-                href="/forgot-password"
-                className="text-sm leading-[22px] text-text-primary underline underline-offset-2 hover:text-primary-main"
-              >
-                Quên mật khẩu?
-              </Link>
-            </div>
+              <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <div className="relative">
+                        <Input
+                          type={showPassword ? "text" : "password"}
+                          placeholder={t.auth.passwordPlaceholder}
+                          className={`${inputClassName} pr-12`}
+                          disabled={isPending || isPendingGoogle}
+                          {...field}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 cursor-pointer"
+                          tabIndex={-1}
+                        >
+                          {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                        </button>
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-            <div className="flex w-full flex-col gap-3">
+              <div className="flex justify-end -mt-2">
+                <Link
+                  href="/forgot-password"
+                  className="text-sm text-primary-main hover:underline"
+                >
+                  {t.auth.forgotPassword}
+                </Link>
+              </div>
+
               <Button
                 type="submit"
                 disabled={isPending || isPendingGoogle}
-                className="h-12 w-full rounded-[10px] bg-primary-main text-[15px] font-bold leading-[26px] text-white hover:bg-primary-main/90 disabled:cursor-not-allowed disabled:bg-gray-400"
+                className="h-12 w-full rounded-[10px] bg-primary-main text-base font-bold text-white hover:bg-primary-dark cursor-pointer"
               >
-                {isPending || isPendingGoogle ? (
-                  <>
-                    <Loader2 className="mr-2 size-4 animate-spin" />
-                    Đang đăng nhập...
-                  </>
-                ) : (
-                  "Đăng nhập"
-                )}
+                {isPending ? (
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin text-white" />
+                ) : null}
+                {t.auth.submitLogin}
               </Button>
+            </form>
+          </Form>
+        ) : (
+          <div className="flex flex-col gap-4">
+            {otpErr && (
+              <div className="rounded-[10px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+                {otpErr}
+              </div>
+            )}
+            {otpMsg && !otpErr && (
+              <div className="rounded-[10px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+                {otpMsg}
+              </div>
+            )}
+            <Input
+              type="email"
+              value={otpEmail}
+              onChange={(e) => setOtpEmail(e.target.value)}
+              placeholder="Email"
+              className={inputClassName}
+              disabled={otpBusy}
+            />
+            {otpRequested && (
+              <Input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value)}
+                placeholder={t.auth.otpPlaceholder}
+                className={inputClassName}
+                disabled={otpBusy}
+              />
+            )}
+            <Button
+              type="button"
+              onClick={otpRequested ? handleVerifyOtp : handleRequestOtp}
+              disabled={otpBusy}
+              className="h-12 w-full rounded-[10px] bg-primary-main text-base font-bold text-white hover:bg-primary-dark cursor-pointer"
+            >
+              {otpBusy && <Loader2 className="mr-2 h-5 w-5 animate-spin text-white" />}
+              {otpRequested ? t.auth.verifyOtp : t.auth.sendOtp}
+            </Button>
+          </div>
+        )}
 
-              <Button
-                type="button"
-                onClick={handleGoogleLogin}
-                disabled={isPending || isPendingGoogle}
-                variant="outline"
-                className="h-12 w-full gap-2 rounded-[10px] border-none bg-[rgba(145,158,171,0.08)] text-[15px] font-normal leading-[26px] text-text-primary hover:bg-[rgba(145,158,171,0.16)] disabled:cursor-not-allowed disabled:bg-gray-300"
-              >
-                <Image
-                  src="/icons/auth/google.svg"
-                  alt=""
-                  width={24}
-                  height={24}
-                />
-                Đăng nhập với Google
-              </Button>
-            </div>
-          </form>
-        </Form>
+        <div className="flex items-center gap-3">
+          <div className="h-px flex-1 bg-gray-200" />
+          <span className="text-xs text-gray-400 uppercase">{t.auth.orContinueWith}</span>
+          <div className="h-px flex-1 bg-gray-200" />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => googleLogin()}
+            disabled={isPending || isPendingGoogle}
+            className="h-12 w-full rounded-[10px] border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Image src="/images/google.svg" alt="Google" width={20} height={20} />
+            {t.auth.googleBtn}
+          </Button>
+
+          {githubConfig.enabled && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleGithubLogin}
+              disabled={isPending || isPendingGoogle}
+              className="h-12 w-full rounded-[10px] border border-slate-300 bg-slate-900 text-sm font-semibold text-white hover:bg-slate-800 flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Github size={18} color="#fff" />
+              {t.auth.githubBtn}
+            </Button>
+          )}
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleDemoStudent}
+            disabled={isPending || isPendingGoogle}
+            className="h-11 w-full rounded-[10px] border border-cyan-200 bg-cyan-50 text-sm font-semibold text-cyan-800 hover:bg-cyan-100 flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Sparkles size={16} />
+            {t.auth.demoBtn}
+          </Button>
+        </div>
       </div>
     </div>
   );

@@ -11,7 +11,7 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
-import { JwtAuthGuard } from "../../common/auth.guard";
+import { JwtAuthGuard, Roles, RolesGuard } from "../../common/auth.guard";
 
 @Controller()
 export class CategoriesController {
@@ -27,7 +27,8 @@ export class CategoriesController {
     });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Post("cms/categories")
   async createCategory(
     @Body()
@@ -48,7 +49,8 @@ export class CategoriesController {
     });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Patch("cms/categories/:id")
   async updateCategory(
     @Param("id") id: string,
@@ -77,7 +79,8 @@ export class CategoriesController {
     });
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
   @Delete("cms/categories/:id")
   async deleteCategory(@Param("id") id: string) {
     await this.prisma.category.update({
