@@ -4,98 +4,83 @@ import CourseCard from "@/components/courses/course-card";
 import { useCourses } from "@/hooks/queries/course/useCourses";
 import { CourseFilters } from "@/api/types/course.type";
 import { Loader2 } from "lucide-react";
+import { useT } from "@/lib/i18n/dictionary";
 
 interface OtherCoursesProps {
   instructorName: string;
-  instructorId: string; // Thêm instructorId để filter courses
-  currentCourseId?: string; // ID của khóa học hiện tại để loại bỏ khỏi danh sách
-  onCourseClick: (courseSlug: string) => void;
+  instructorId: string;
+  currentCourseId?: string;
+  onCourseClick?: (courseSlug: string) => void;
 }
 
-export const OtherCourses: React.FC<OtherCoursesProps> = ({ 
-  instructorName, 
+export const OtherCourses: React.FC<OtherCoursesProps> = ({
+  instructorName,
   instructorId,
   currentCourseId,
-  onCourseClick 
 }) => {
   const router = useRouter();
+  const { t } = useT();
 
-  // Cấu hình filter cho API
   const filters: CourseFilters = {
     owner_id: instructorId,
     page: 1,
   };
 
-  // Gọi API để lấy courses của instructor
   const { data: coursesData, isLoading, error } = useCourses(filters);
 
-  const handleCourseClick = (courseSlug: string) => {
-    onCourseClick(courseSlug);
-  };
-
   const handleViewAll = () => {
-    // Chuyển đến trang courses với filter theo instructor
     router.push(`/course?instructor=${encodeURIComponent(instructorName)}`);
   };
 
-  // Loading state
   if (isLoading) {
     return (
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <div className="md:text-3xl text-sm font-bold text-[#212B36]">
-            Khóa học khác của{" "}
-            <span className="text-primary-main">
-              {instructorName}
-            </span>
+            {t.courseDetailExtra.otherCoursesBy}{" "}
+            <span className="text-primary-main">{instructorName}</span>
           </div>
         </div>
         <div className="flex justify-center items-center py-10">
           <Loader2 className="animate-spin text-gray-400" size={32} />
-          <span className="ml-2 text-gray-500">Đang tải khóa học...</span>
+          <span className="ml-2 text-gray-500">{t.catalog.loading}</span>
         </div>
       </div>
     );
   }
 
-  // Error state
   if (error) {
     return (
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <div className="md:text-3xl text-sm font-bold text-[#212B36]">
-            Khóa học khác của{" "}
-            <span className="text-primary-main">
-              {instructorName}
-            </span>
+            {t.courseDetailExtra.otherCoursesBy}{" "}
+            <span className="text-primary-main">{instructorName}</span>
           </div>
         </div>
         <div className="text-center py-10">
-          <p className="text-red-500">Có lỗi xảy ra khi tải khóa học</p>
-          <p className="text-gray-500 text-sm mt-2">Vui lòng thử lại sau</p>
+          <p className="text-red-500">{t.catalogExtra.errorLoad}</p>
+          <p className="text-gray-500 text-sm mt-2">{t.catalogExtra.retryHint}</p>
         </div>
       </div>
     );
   }
 
-  // Filter ra current course và lấy các courses khác
   const allCourses = coursesData?.data || [];
-  const otherCourses = currentCourseId 
-    ? allCourses.filter(course => course.id !== currentCourseId)
+  const otherCourses = currentCourseId
+    ? allCourses.filter((course) => course.id !== currentCourseId)
     : allCourses;
-  
+
   if (otherCourses.length === 0) {
-    return null; // Không hiển thị section nếu không có khóa học khác
+    return null;
   }
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <div className="md:text-3xl text-sm font-bold text-[#212B36]">
-          Khóa học khác của{" "}
-          <span className="text-primary-main">
-            {instructorName}
-          </span>
+          {t.courseDetailExtra.otherCoursesBy}{" "}
+          <span className="text-primary-main">{instructorName}</span>
         </div>
         {otherCourses.length > 2 && (
           <button
@@ -103,7 +88,7 @@ export const OtherCourses: React.FC<OtherCoursesProps> = ({
             onClick={handleViewAll}
             className="font-semibold cursor-pointer text-xs md:text-base border rounded-lg px-2 py-1 border-gray-200 hover:bg-gray-50 transition-colors"
           >
-            Xem tất cả
+            {t.courseDetailExtra.viewAll}
           </button>
         )}
       </div>
@@ -112,12 +97,12 @@ export const OtherCourses: React.FC<OtherCoursesProps> = ({
         {otherCourses.slice(0, 2).map((course) => (
           <div
             key={course.id}
-            className="cursor-pointer transition-transform hover:scale-[1.02]"
-            onClick={() => handleCourseClick(course.slug)}
+            className="transition-transform hover:scale-[1.02]"
           >
             <CourseCard
-                isFree={course?.isFree}
-                slug={course.slug}
+              isFree={course?.isFree}
+              language={course?.language}
+              slug={course.slug}
               gridNUmber={2}
               title={course.title}
               imageUrl={course.thumbnail}
@@ -143,4 +128,4 @@ export const OtherCourses: React.FC<OtherCoursesProps> = ({
       </div>
     </div>
   );
-}; 
+};

@@ -64,20 +64,32 @@ function ContactPage() {
             containerClass="w-[100%] lg:pt-0 pt-20"
           />
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-8 mt-8 lg:mt-16">
-            {CONTACT.map((item, idx) => (
-              <div
-                key={item.title}
-                className="p-10 rounded-2xl bg-white flex items-start gap-8"
-              >
-                <div className="flex-1">
-                  <div className="font-bold text-2xl">
-                    {idx === 2 ? t.contact.addressTitle : item.title}
+            {CONTACT.map((item) => {
+              const title =
+                item.key === "support"
+                  ? t.contactExtra.supportHoursTitle
+                  : item.key === "location"
+                    ? t.contact.addressTitle
+                    : item.title;
+              const subTitle =
+                item.key === "support"
+                  ? t.contactExtra.supportHoursValue
+                  : item.key === "location"
+                    ? t.contactExtra.locationValue
+                    : item.subTitle;
+              return (
+                <div
+                  key={item.key}
+                  className="p-10 rounded-2xl bg-white flex items-start gap-8"
+                >
+                  <div className="flex-1">
+                    <div className="font-bold text-2xl">{title}</div>
+                    <div className="text-secondary mt-2">{subTitle}</div>
                   </div>
-                  <div className="text-secondary mt-2">{item.subTitle}</div>
+                  {item.icon}
                 </div>
-                {item.icon}
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>

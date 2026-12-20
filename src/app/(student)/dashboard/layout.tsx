@@ -40,7 +40,7 @@ export default function DashboardLayout({
 }) {
   const pathname = usePathname();
   const { t } = useT();
-  const { logout, isTeacher, isAuthenticated } = useAuthStore();
+  const { logout, isTeacher, isAuthenticated, _hasHydrated } = useAuthStore();
   const user = useAuthStore((s) => s.user);
   const router = useRouter();
   const [mounted, setMounted] = React.useState(false);
@@ -49,15 +49,18 @@ export default function DashboardLayout({
     LearnerProfile | InstructorProfile | undefined
   >(undefined);
 
-  const { data: teacherData } = useTeacher(user?.id || "", isTeacher);
+  const { data: teacherData } = useTeacher(user?.id || "", Boolean(isTeacher));
   const { data: studentData } = useStudent(user?.id || "", !isTeacher);
 
   useEffect(() => {
     setMounted(true);
-    if (!isAuthenticated) {
+  }, []);
+
+  useEffect(() => {
+    if (mounted && _hasHydrated && !isAuthenticated) {
       router.push(Routes.login);
     }
-  }, []);
+  }, [mounted, _hasHydrated, isAuthenticated, router]);
 
   useEffect(() => {
     if (isTeacher) {
@@ -118,7 +121,7 @@ export default function DashboardLayout({
               />
               <div className="flex flex-col items-start">
                 <h1 className="text-2xl font-bold mt-4 text-[#FFFFFF]">
-                  {mounted ? user?.fullName || "Học viên" : ""}
+                  {mounted ? user?.fullName || t.dashboardExtra.studentRole : ""}
                 </h1>
                 {mounted && isTeacher ? (
                   <>
@@ -134,7 +137,7 @@ export default function DashboardLayout({
                             (learnerProfileData as InstructorProfile)?.data
                               ?.totalCourses
                           }{" "}
-                          Khóa học
+                          {t.dashboard.coursesCount}
                         </span>
                       </div>
                       <div className="flex items-center mt-2 gap-2 text-[#FFFFFF]">
@@ -144,7 +147,7 @@ export default function DashboardLayout({
                             (learnerProfileData as InstructorProfile)?.data
                               ?.totalStudents
                           }{" "}
-                          Người học
+                          {t.dashboard.studentsCount}
                         </span>
                       </div>
                     </div>
@@ -361,7 +364,7 @@ export default function DashboardLayout({
             {mounted && user?.type === UserType.INSTRUCTOR && (
               <div className="mt-6 pt-6 border-t border-gray-200">
                 <div className="text-sm font-medium uppercase text-gray-500 mb-4">
-                  GIÁO VIÊN
+                  {t.dashboard.instructorSection}
                 </div>
 
                 <Link
@@ -385,7 +388,7 @@ export default function DashboardLayout({
                         : ""
                     }
                   >
-                    Khoá học của tôi
+                    {t.dashboard.myCourses}
                   </span>
                 </Link>
 
@@ -412,7 +415,7 @@ export default function DashboardLayout({
                         : ""
                     }
                   >
-                    Chủ đề bài học
+                    {t.dashboard.categories}
                   </span>
                 </Link>
 
@@ -439,7 +442,7 @@ export default function DashboardLayout({
                         : ""
                     }
                   >
-                    Thông báo
+                    {t.dashboard.notifications}
                   </span>
                 </Link>
 
@@ -462,7 +465,7 @@ export default function DashboardLayout({
                         : ""
                     }
                   >
-                    Bài kiểm tra
+                    {t.dashboard.quizzes}
                   </span>
                 </Link>
 
@@ -487,7 +490,7 @@ export default function DashboardLayout({
                         : ""
                     }
                   >
-                    Bài tập
+                    {t.dashboard.exercises}
                   </span>
                 </Link>
                 <Link
@@ -513,7 +516,7 @@ export default function DashboardLayout({
                         : ""
                     }
                   >
-                    Phê duyệt thanh toán
+                    {t.dashboard.paymentApprove}
                   </span>
                 </Link>
                 <Link
@@ -537,7 +540,7 @@ export default function DashboardLayout({
                         : ""
                     }
                   >
-                    Thống kê (CSV)
+                    {t.dashboardExtra.analytics}
                   </span>
                 </Link>
               </div>
@@ -545,7 +548,7 @@ export default function DashboardLayout({
 
             <div className="mt-6 pt-6 border-t border-gray-200">
               <div className="text-sm font-medium uppercase text-gray-500 mb-4">
-                CÁ NHÂN
+                {t.dashboard.personalSection}
               </div>
 
               <nav className="space-y-1">

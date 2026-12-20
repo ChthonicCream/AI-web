@@ -9,7 +9,7 @@ interface ICourseOverview {
 
 export const CourseOverview: React.FC<ICourseOverview> = ({ courseDetail }) => {
   const { t } = useT();
-  const defaultData = ["Thật nhiều kiến thức mới và bổ ích"];
+  const defaultData = [t.courseDetailExtra.defaultOverview];
 
   const learningPoints =
     Array.isArray(courseDetail) && courseDetail.length > 0

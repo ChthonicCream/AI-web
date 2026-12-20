@@ -25,7 +25,7 @@ export const CourseDetails: React.FC<CourseDetailsProps> = ({
           <RichContent html={courseDetail.requirements} />
         ) : (
           <p className="text-sm text-gray-500">
-            Không yêu cầu kiến thức nền tảng phức tạp.
+            {t.courseDetailExtra.defaultRequirements}
           </p>
         )}
       </div>
@@ -37,7 +37,9 @@ export const CourseDetails: React.FC<CourseDetailsProps> = ({
         {courseDetail?.description ? (
           <RichContent html={courseDetail.description} />
         ) : (
-          <p className="text-sm text-gray-500">Đang cập nhật mô tả khóa học.</p>
+          <p className="text-sm text-gray-500">
+            {t.courseDetailExtra.defaultOverview}
+          </p>
         )}
       </div>
 
@@ -49,7 +51,7 @@ export const CourseDetails: React.FC<CourseDetailsProps> = ({
           <RichContent html={courseDetail.learningOutcomes} />
         ) : (
           <p className="text-sm text-gray-500">
-            Nắm vững kiến thức nền tảng và hoàn thành dự án thực hành cuối khóa.
+            {t.courseDetailExtra.defaultOutcomes}
           </p>
         )}
       </div>

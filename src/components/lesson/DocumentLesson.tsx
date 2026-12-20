@@ -15,6 +15,13 @@ interface IDocumentLessonProps {
   data: any;
   courseId?: string;
   courseTitle?: string;
+  completedLessonIds?: string[];
+  onProgressUpdate?: (summary: {
+    completedCount: number;
+    totalLessons: number;
+    completionRate: number;
+    completedLessonIds: string[];
+  }) => void;
 }
 
 function downloadCertificateSvg(
@@ -67,6 +74,8 @@ export default function DocumentLesson({
   data,
   courseId,
   courseTitle,
+  completedLessonIds,
+  onProgressUpdate,
 }: IDocumentLessonProps) {
   const setQuizStarted = useQuizStore((state) => state.setQuizStarted);
   const { lessonLangMode, setLessonLangMode } = useLanguageStore();
@@ -107,7 +116,10 @@ export default function DocumentLesson({
   );
 
   const isCompleted = Boolean(
-    data?.id && progress?.completedLessonIds?.includes(data.id),
+    data?.id &&
+      (completedLessonIds
+        ? completedLessonIds.includes(data.id)
+        : progress?.completedLessonIds?.includes(data.id)),
   );
 
   const handleMarkComplete = async () => {
@@ -121,6 +133,7 @@ export default function DocumentLesson({
       );
       if (res.data) {
         setProgress(res.data);
+        onProgressUpdate?.(res.data);
         toast.success(
           nextCompleted
             ? locale === "en"
@@ -163,9 +176,9 @@ export default function DocumentLesson({
   };
 
   const modes: Array<{ key: LessonLangMode; label: string }> = [
-    { key: "both", label: "Song ngữ (VI + EN)" },
-    { key: "vi", label: "Tiếng Việt" },
-    { key: "en", label: "English" },
+    { key: "both", label: t.lessonExtra.langBoth },
+    { key: "vi", label: t.lessonExtra.langVi },
+    { key: "en", label: t.lessonExtra.langEn },
   ];
 
   return (

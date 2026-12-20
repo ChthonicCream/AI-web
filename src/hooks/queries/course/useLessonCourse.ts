@@ -75,9 +75,9 @@ export const lessonKeys = {
 
 export const useGetLessonByModule = (courseId: string, moduleId: string) => {
   return useQuery({
-    queryKey: courseKeys.modules(courseId),
+    queryKey: [...courseKeys.modules(courseId), moduleId, "lessons"],
     queryFn: () => courseAPI.getLesson(courseId, moduleId),
-    enabled: !!courseId,
+    enabled: Boolean(courseId && moduleId),
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 };

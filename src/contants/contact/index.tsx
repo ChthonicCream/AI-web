@@ -1,29 +1,23 @@
-import { CallCalling, Sms, Location } from "iconsax-react";
+import { Clock, Sms, Location } from "iconsax-react";
 import React from "react";
 
 export const CONTACT = [
   {
-    title: 'Hotline',
-    subTitle: '(+65) 8595 2446',
-    icon: <CallCalling
-      size="40"
-      color="#FFB145"
-    />
+    key: "support" as const,
+    title: "Support",
+    subTitle: "Mon–Sun · 08:00–22:00 ICT",
+    icon: <Clock size="40" color="#FFB145" />,
   },
   {
-    title: 'Email',
-    subTitle: 'contact@ai-hub.ap.vn',
-    icon: <Sms
-      size="40"
-      color="#FFB145"
-    />
+    key: "email" as const,
+    title: "Email",
+    subTitle: "contact@ai-hub.ap.vn",
+    icon: <Sms size="40" color="#FFB145" />,
   },
   {
-    title: 'Địa chỉ',
-    subTitle: 'Singapore',
-    icon: <Location
-      size="40"
-      color="#FFB145"
-    />
-  }
-]
+    key: "location" as const,
+    title: "Location",
+    subTitle: "Hanoi, Vietnam",
+    icon: <Location size="40" color="#FFB145" />,
+  },
+];

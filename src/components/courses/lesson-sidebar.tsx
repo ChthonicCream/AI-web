@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useMemo, useState } from "react";
 import IconLessonVideo from "../../../public/icons/lessson/IconLessonVideo";
 import IconLessonDoc from "../../../public/icons/lessson/IconLessonDoc";
 import IconLessonQuiz from "../../../public/icons/lessson/IconLessonQuiz";
@@ -11,6 +11,7 @@ import IconLessonExerciseActive from "../../../public/icons/lessson/IconLessonEx
 import IconLessonExercise from "../../../public/icons/lessson/IconLessonExercise";
 import { ArrowLeft2 } from "iconsax-react";
 import { useRouter } from "next/navigation";
+import { useT } from "@/lib/i18n/dictionary";
 
 interface Lesson {
   id: string;
@@ -41,6 +42,21 @@ const LessonSidebar: React.FC<LessonSidebarProps> = ({
   onSelectLesson,
 }) => {
   const router = useRouter();
+  const { t } = useT();
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const filteredSections = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return sections;
+    return sections
+      .map((s) => ({
+        ...s,
+        expanded: true,
+        lessons: s.lessons.filter((l) => l.title.toLowerCase().includes(q)),
+      }))
+      .filter((s) => s.lessons.length > 0);
+  }, [sections, searchQuery]);
+
   const renderIconLessonType = (type: string, active: boolean) => {
     switch (type) {
       case "video":
@@ -57,26 +73,28 @@ const LessonSidebar: React.FC<LessonSidebarProps> = ({
   };
 
   return (
-    <div className="w-[350px] bg-white border-r border-gray-200 overflow-y-auto">
+    <div className="w-[320px] sm:w-[350px] bg-white border-r border-gray-200 overflow-y-auto h-full">
       <div className="p-4">
-        <div className="flex gap-4 justify-between items-center mb-4">
+        <div className="flex gap-3 justify-between items-center mb-4">
           <div
             role="presentation"
             onClick={() => router.back()}
-            className="bg-primary-main w-max flex items-center gap-2 px-4 py-2 rounded-full cursor-pointer hover:bg-primary-light transition-colors duration-300 text-[#FFFFFF] font-semibold text-sm"
+            className="bg-primary-main shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-full cursor-pointer hover:bg-primary-light transition-colors duration-300 text-[#FFFFFF] font-semibold text-sm"
           >
-            <ArrowLeft2 size="20" color="#FFFFFF" />
-            Thoát
+            <ArrowLeft2 size="18" color="#FFFFFF" />
+            {t.lessonExtra.exit}
           </div>
-          <div className="relative">
+          <div className="relative flex-1 min-w-0">
             <input
               type="text"
-              placeholder="Tìm kiếm..."
-              className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={t.lessonExtra.searchPlaceholder}
+              className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
-            <div className="absolute left-3 top-2.5">
+            <div className="absolute left-2.5 top-2.5">
               <svg
-                className="w-5 h-5 text-gray-400"
+                className="w-4 h-4 text-gray-400"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -93,49 +111,43 @@ const LessonSidebar: React.FC<LessonSidebarProps> = ({
         </div>
 
         <div className="space-y-2">
-          {sections
-            ?.sort((a, b) =>
-              a?.title?.localeCompare(b?.title, undefined, {
-                sensitivity: "base",
-              }),
-            )
-            .map((section) => (
+          {filteredSections.map((section) => (
+            <div
+              key={section.id}
+              className="border border-gray-100 rounded-lg overflow-hidden"
+            >
               <div
-                key={section.id}
-                className="border border-gray-100 rounded-lg overflow-hidden"
+                className={`flex justify-between items-center p-3 cursor-pointer gap-2 ${
+                  section.expanded ? "bg-blue-50" : "bg-white"
+                }`}
+                onClick={() => onToggleSection(section.id)}
               >
-                <div
-                  className={`flex justify-between items-center p-3 cursor-pointer ${
-                    section.expanded ? "bg-blue-50" : "bg-white"
-                  }`}
-                  onClick={() => onToggleSection(section.id)}
-                >
-                  <div className="flex items-center">
-                    <span className="text-sm font-semibold">
-                      {section.title}
+                <div className="flex items-center min-w-0 gap-2">
+                  <span className="text-sm font-semibold truncate">
+                    {section.title}
+                  </span>
+                  {section.progress && (
+                    <span className="shrink-0 bg-gray-100 text-gray-600 text-xs px-2 py-0.5 rounded-full">
+                      {section.progress}
                     </span>
-                    {section.progress && (
-                      <span className="ml-2 bg-gray-100 text-gray-600 text-xs px-2 py-0.5 rounded-full">
-                        {section.progress}
-                      </span>
-                    )}
-                  </div>
-                  <svg
-                    className={`w-5 h-5 text-gray-500 transition-transform ${
-                      section.expanded ? "transform rotate-180" : ""
-                    }`}
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M19 9l-7 7-7-7"
-                    />
-                  </svg>
+                  )}
                 </div>
+                <svg
+                  className={`w-5 h-5 shrink-0 text-gray-500 transition-transform ${
+                    section.expanded ? "transform rotate-180" : ""
+                  }`}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M19 9l-7 7-7-7"
+                  />
+                </svg>
+              </div>
 
               {section.expanded && (
                 <div className="bg-white">
@@ -147,49 +159,51 @@ const LessonSidebar: React.FC<LessonSidebarProps> = ({
                       }`}
                       onClick={() => onSelectLesson(lesson)}
                     >
-                      <div className="flex flex-1 justify-between">
-                        <div className="flex gap-2">
-                          <div className="flex items-center gap-2">
+                      <div className="flex flex-1 justify-between items-start gap-2">
+                        <div className="flex gap-2 min-w-0">
+                          <div className="flex items-center gap-2 shrink-0 mt-0.5">
                             {renderIconLessonType(
                               lesson.type,
                               lesson.active || false,
                             )}
                           </div>
-                          <p className={`text-sm ${lesson.active ? "text-primary-main" : ""}`}>
+                          <p
+                            className={`text-sm ${lesson.active ? "text-primary-main font-medium" : ""}`}
+                          >
                             {lesson.title}
                           </p>
                         </div>
 
-                          <div className="mr-3 flex-shrink-0">
-                            <div
-                              className={`w-5 h-5 rounded-full border flex items-center justify-center cursor-pointer ${
-                                lesson?.isCompleted
-                                  ? "bg-green-500 border-green-500"
-                                  : "border-gray-300"
-                              }`}
-                            >
-                              {lesson?.isCompleted && (
-                                <svg
-                                  className="w-3 h-3 text-[#FFFFFF]"
-                                  fill="white"
-                                  viewBox="0 0 20 20"
-                                >
-                                  <path
-                                    fillRule="evenodd"
-                                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                                    clipRule="evenodd"
-                                  />
-                                </svg>
-                              )}
-                            </div>
+                        <div className="flex-shrink-0 mt-0.5">
+                          <div
+                            className={`w-5 h-5 rounded-full border flex items-center justify-center ${
+                              lesson?.isCompleted
+                                ? "bg-green-500 border-green-500"
+                                : "border-gray-300"
+                            }`}
+                          >
+                            {lesson?.isCompleted && (
+                              <svg
+                                className="w-3 h-3 text-[#FFFFFF]"
+                                fill="white"
+                                viewBox="0 0 20 20"
+                              >
+                                <path
+                                  fillRule="evenodd"
+                                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                                  clipRule="evenodd"
+                                />
+                              </svg>
+                            )}
                           </div>
                         </div>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
         </div>
       </div>
     </div>

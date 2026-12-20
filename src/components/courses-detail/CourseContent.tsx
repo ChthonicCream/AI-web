@@ -37,15 +37,20 @@ interface CourseContentProps {
   enrolled: boolean;
 }
 
-function formatDurationMinutes(seconds?: number): string {
+function formatDurationMinutes(
+  seconds: number | undefined,
+  hourShort: string,
+  minShort: string,
+  minutesWord: string,
+): string {
   if (!seconds || seconds <= 0) return "—";
   const mins = Math.ceil(seconds / 60);
   if (mins >= 60) {
     const h = Math.floor(mins / 60);
     const m = mins % 60;
-    return m > 0 ? `${h}g ${m}p` : `${h}g`;
+    return m > 0 ? `${h}${hourShort} ${m}${minShort}` : `${h}${hourShort}`;
   }
-  return `${mins} phút`;
+  return `${mins} ${minutesWord}`;
 }
 
 function getLessonIcon(type?: string) {
@@ -116,7 +121,7 @@ export const CourseContent: React.FC<CourseContentProps> = ({
   const openLesson = (moduleId: string, lesson?: LessonItem) => {
     const lessonId = lesson?.id;
     if (!lessonId) {
-      toast.error("Chương này chưa có bài học!");
+      toast.error(t.courseDetailExtra.emptyModuleToast);
       return;
     }
     if (!user) {
@@ -126,7 +131,7 @@ export const CourseContent: React.FC<CourseContentProps> = ({
     if (enrolled || lesson?.isPreviewable) {
       router.push(`/lesson?course=${slug}&module=${moduleId}&lesson=${lessonId}`);
     } else {
-      toast.error("Vui lòng mua khoá học để tiếp tục!");
+      toast.error(t.courseDetailExtra.buyToContinue);
     }
   };
 
@@ -185,9 +190,9 @@ export const CourseContent: React.FC<CourseContentProps> = ({
                     </h4>
                   </div>
                   <span className="text-xs text-gray-500 shrink-0">
-                    {lessons.length} bài học
+                    {lessons.length} {t.courseDetailExtra.lessonWord}
                     {moduleDurationSec > 0
-                      ? ` · ${formatDurationMinutes(moduleDurationSec)}`
+                      ? ` · ${formatDurationMinutes(moduleDurationSec, t.courseDetailExtra.hourShort, t.courseDetailExtra.minShort, t.courseDetailExtra.minutesWord)}`
                       : ""}
                   </span>
                 </button>
@@ -205,23 +210,30 @@ export const CourseContent: React.FC<CourseContentProps> = ({
                           <div className="flex items-center gap-3 min-w-0">
                             {getLessonIcon(lesson.type)}
                             <span className="text-sm font-medium text-[#212B36] truncate">
-                              {lIdx + 1}. {lesson.title || "Bài học"}
+                              {lIdx + 1}. {lesson.title || t.courseDetailExtra.lessonWord}
                             </span>
                             {lesson.isPreviewable && (
                               <span className="rounded-full bg-cyan-50 border border-cyan-200 px-2 py-0.5 text-[11px] font-semibold text-primary-main shrink-0">
-                                Học thử
+                                {t.courseDetailExtra.previewBadge}
                               </span>
                             )}
                           </div>
                           <div className="flex items-center gap-2 shrink-0 text-xs text-gray-500">
-                            <span>{formatDurationMinutes(lesson.duration)}</span>
+                            <span>
+                              {formatDurationMinutes(
+                                lesson.duration,
+                                t.courseDetailExtra.hourShort,
+                                t.courseDetailExtra.minShort,
+                                t.courseDetailExtra.minutesWord,
+                              )}
+                            </span>
                             <ArrowRight2 size={16} color="#637381" />
                           </div>
                         </button>
                       ))
                     ) : (
                       <div className="px-4 py-3 text-xs text-gray-400">
-                        Chưa có bài học trong chương này.
+                        {t.courseDetailExtra.noLessonsInModule}
                       </div>
                     )}
                   </div>
@@ -231,7 +243,7 @@ export const CourseContent: React.FC<CourseContentProps> = ({
           })
         ) : (
           <div className="text-sm text-gray-500 py-4 text-center">
-            Hiện chưa có bài học nào!
+            {t.courseDetailExtra.noLessonsYet}
           </div>
         )}
       </div>

@@ -4,6 +4,7 @@ import { Edit } from "lucide-react";
 import { ArrowDown2, ArrowUp2 } from "iconsax-react";
 import { ReviewDialog } from "@/components/courses/components/ReviewDialog";
 import Image from "next/image";
+import { useT } from "@/lib/i18n/dictionary";
 
 interface Review {
   id: string;
@@ -34,7 +35,7 @@ interface CourseReviewsProps {
   reviewSummaryData?: any;
 }
 
-const imageRandom = [
+const REVIEW_AVATARS = [
   "/images/student/img.png",
   "/images/student/img_1.png",
   "/images/student/img_2.png",
@@ -48,7 +49,6 @@ const imageRandom = [
   "/images/student/img_9.png",
 ];
 
-
 export const CourseReviews: React.FC<CourseReviewsProps> = ({
   reviewData,
   isCreatingReview,
@@ -57,18 +57,8 @@ export const CourseReviews: React.FC<CourseReviewsProps> = ({
 }) => {
   const [showMoreReviews, setShowMoreReviews] = useState(false);
   const [openReview, setOpenReview] = useState(false);
+  const { t, locale } = useT();
 
-  // Lưu các hình ảnh đã được chọn
-  const selectedImages = new Set();
-
-  function getRandomImage() {
-    const imageLength = imageRandom.filter((item) => !selectedImages.has(item))
-    const randomIndex = Math.floor(Math.random() * imageLength.length);
-    selectedImages.add(imageLength[randomIndex]);
-    return imageLength[randomIndex];
-  }
-
-  // Helper function to get rating distribution from reviewSummaryData
   const getRatingStats = () => {
     if (!reviewSummaryData) {
       return { ratingCounts: [0, 0, 0, 0, 0], totalReviews: 0 };
@@ -89,23 +79,20 @@ export const CourseReviews: React.FC<CourseReviewsProps> = ({
     };
   };
 
-  // Helper function to render star rating
-  const renderStarRating = (rating: number) => {
-    return (
-      <div className="flex ">
-        {Array.from({ length: rating }, (_, i) => (
-          <span className="text-[#FFB145]" key={i}>
-            ★
-          </span>
-        ))}
-        {Array.from({ length: 5 - rating }, (_, i) => (
-          <span key={i} className="text-gray-300">
-            ★
-          </span>
-        ))}
-      </div>
-    );
-  };
+  const renderStarRating = (rating: number) => (
+    <div className="flex">
+      {Array.from({ length: rating }, (_, i) => (
+        <span className="text-[#FFB145]" key={i}>
+          ★
+        </span>
+      ))}
+      {Array.from({ length: Math.max(0, 5 - rating) }, (_, i) => (
+        <span key={i} className="text-gray-300">
+          ★
+        </span>
+      ))}
+    </div>
+  );
 
   const handleUpdateReview = (
     rating: number,
@@ -116,12 +103,18 @@ export const CourseReviews: React.FC<CourseReviewsProps> = ({
     setOpenReview(false);
   };
 
+  const approvedReviews = (reviewData?.data || []).filter(
+    (review) => review.status === "approved",
+  );
+  const reviewsToShow = showMoreReviews
+    ? approvedReviews
+    : approvedReviews.slice(0, 1);
+
   return (
     <>
-      {/* Reviews Rating Section */}
       <div className="bg-white p-6 rounded-lg border shadow border-gray-100 mb-8">
-        <div className="flex justify-between items-center">
-          <h3 className="text-xl font-bold mb-6">Đánh giá</h3>
+        <div className="flex justify-between items-center gap-3 mb-6">
+          <h3 className="text-xl font-bold">{t.courseDetail.tabReviews}</h3>
           <Button
             onClick={() => setOpenReview(true)}
             className="flex py-2.5 px-4 border-none bg-[#919EAB14]/8 rounded-[10px]"
@@ -129,7 +122,9 @@ export const CourseReviews: React.FC<CourseReviewsProps> = ({
             variant="outline"
           >
             <Edit size="20" color="#27272A" />
-            <div className="text-sm font-semibold">Viết đánh giá</div>
+            <div className="text-sm font-semibold">
+              {t.courseDetailExtra.writeReview}
+            </div>
           </Button>
           <ReviewDialog
             open={openReview}
@@ -146,7 +141,7 @@ export const CourseReviews: React.FC<CourseReviewsProps> = ({
             <div className="text-sm text-gray-500">
               {reviewSummaryData?.totalCount?.toLocaleString() || 0}
               <br />
-              Lượt đánh giá
+              {t.courseDetailExtra.reviewCountUnit}
             </div>
           </div>
 
@@ -181,86 +176,71 @@ export const CourseReviews: React.FC<CourseReviewsProps> = ({
         </div>
       </div>
 
-      {/* Featured Reviews */}
-      {reviewData?.data && reviewData.data.length > 0 && (
+      {approvedReviews.length > 0 && (
         <div className="bg-white p-6 rounded-lg border shadow border-gray-100 mb-8">
-          <h3 className="text-xl font-bold mb-6">Đánh giá nổi bật</h3>
+          <h3 className="text-xl font-bold mb-6">
+            {t.courseDetailExtra.featuredReviews}
+          </h3>
 
-          {reviewData?.data && reviewData.data.length > 0 ? (
-            <div className="space-y-3">
-              {(() => {
-                const reviewsToShow = showMoreReviews
-                  ? reviewData.data.filter(
-                      (review) => review.status === "approved",
-                    )
-                  : reviewData.data
-                      .filter((review) => review.status === "approved")
-                      .slice(0, 1);
-                console.log(reviewData);
-
-                return reviewsToShow.map((review, index) => (
-                  <div
-                    key={review.id}
-                    className={`${
-                      index < reviewsToShow.length - 1 && showMoreReviews
-                        ? "border-b border-dashed pb-3"
-                        : ""
-                    }`}
-                  >
-                    <div className="flex items-start gap-3 mb-3">
-                      <div className="w-24 h-24 rounded-lg overflow-hidden relative flex-shrink-0 bg-gray-200">
-                        <Image
-                          src={getRandomImage()}
-                          alt="đhdhd"
-                          fill
-                          style={{ objectFit: "cover" }}
-                        />
-                      </div>
-                      <div className="flex-1">
-                        <h4 className="font-semibold text-[#212B36]">
-                          {review.user.fullName}
-                        </h4>
-                        <div className="flex text-[#FFB145] mt-1">
-                          {renderStarRating(review.rating)}
-                        </div>
-                        <div className="text-sm text-gray-500 mt-1">
-                          {new Date(review?.createdAt).toLocaleDateString(
-                            "vi-VN",
-                          )}
-                        </div>
-                        {review.title && (
-                          <h5 className="font-medium text-[#212B36] mt-2">
-                            {review.title}
-                          </h5>
-                        )}
-                        <p className="text-gray-600 mt-2">{review.content}</p>
-                      </div>
-                    </div>
-                  </div>
-                ));
-              })()}
-            </div>
-          ) : (
-            <div className="text-center py-10">
-              <p className="text-gray-500">Chưa có đánh giá nào</p>
-            </div>
-          )}
-
-          {reviewData?.data &&
-            reviewData.data.filter((review) => review.status === "approved")
-              .length > 1 && (
-              <button
-                onClick={() => setShowMoreReviews(!showMoreReviews)}
-                className="text-primary-main flex items-center gap-2 mt-6 font-medium"
+          <div className="space-y-3">
+            {reviewsToShow.map((review, index) => (
+              <div
+                key={review.id}
+                className={`${
+                  index < reviewsToShow.length - 1 && showMoreReviews
+                    ? "border-b border-dashed pb-3"
+                    : ""
+                }`}
               >
-                {showMoreReviews ? "Ẩn bớt" : "Hiển thị thêm"}
-                {!showMoreReviews ? (
-                  <ArrowDown2 size="20" color="#2F57EF" />
-                ) : (
-                  <ArrowUp2 size="20" color="#2F57EF" />
-                )}
-              </button>
-            )}
+                <div className="flex items-start gap-3 mb-3">
+                  <div className="w-16 h-16 md:w-20 md:h-20 rounded-lg overflow-hidden relative flex-shrink-0 bg-gray-200">
+                    <Image
+                      src={REVIEW_AVATARS[index % REVIEW_AVATARS.length]}
+                      alt={review.user?.fullName || "Learner"}
+                      fill
+                      style={{ objectFit: "cover" }}
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <h4 className="font-semibold text-[#212B36]">
+                      {review.user?.fullName}
+                    </h4>
+                    <div className="flex text-[#FFB145] mt-1">
+                      {renderStarRating(review.rating)}
+                    </div>
+                    <div className="text-sm text-gray-500 mt-1">
+                      {new Date(review?.createdAt).toLocaleDateString(
+                        locale === "en" ? "en-US" : "vi-VN",
+                      )}
+                    </div>
+                    {review.title && (
+                      <h5 className="font-medium text-[#212B36] mt-2">
+                        {review.title}
+                      </h5>
+                    )}
+                    <p className="text-gray-600 mt-2">{review.content}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {approvedReviews.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setShowMoreReviews(!showMoreReviews)}
+              className="text-primary-main flex items-center gap-2 mt-6 font-medium cursor-pointer"
+            >
+              {showMoreReviews
+                ? t.courseDetailExtra.showLess
+                : t.courseDetailExtra.showMore}
+              {!showMoreReviews ? (
+                <ArrowDown2 size="20" color="#2F57EF" />
+              ) : (
+                <ArrowUp2 size="20" color="#2F57EF" />
+              )}
+            </button>
+          )}
         </div>
       )}
     </>

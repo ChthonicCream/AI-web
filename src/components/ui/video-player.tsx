@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useQuizStore } from "@/store/slices/lesson.slice";
 import { AlertCircle, ExternalLink, Loader2, Maximize2, Video } from "lucide-react";
+import { useT } from "@/lib/i18n/dictionary";
 
 const ReactPlayer = dynamic(() => import("react-player"), {
   ssr: false,
@@ -31,6 +32,7 @@ const VideoPlayer = ({ src, poster, className = "" }: VideoPlayerProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const setQuizStarted = useQuizStore((state) => state.setQuizStarted);
+  const { t } = useT();
 
   const [isMounted, setIsMounted] = useState(false);
   const [isReady, setIsReady] = useState(false);
@@ -72,9 +74,9 @@ const VideoPlayer = ({ src, poster, className = "" }: VideoPlayerProps) => {
         className={`relative w-full aspect-video bg-slate-900 rounded-xl flex flex-col items-center justify-center text-slate-300 px-4 text-center ${className}`}
       >
         <Video className="w-10 h-10 mb-2 text-slate-400" />
-        <p className="font-medium text-white">Bài học này chưa có video</p>
+        <p className="font-medium text-white">{t.lessonExtra.noVideo}</p>
         <p className="text-xs text-slate-400 mt-1">
-          Vui lòng kiểm tra tài liệu đính kèm hoặc chọn bài học khác.
+          {t.lessonExtra.noDownloads}
         </p>
       </div>
     );
@@ -95,7 +97,7 @@ const VideoPlayer = ({ src, poster, className = "" }: VideoPlayerProps) => {
         <div className="w-full h-full flex flex-col items-center justify-center bg-slate-950 text-white px-6 text-center gap-3">
           <AlertCircle className="w-9 h-9 text-amber-400" />
           <p className="text-sm font-medium">
-            Không thể phát video trực tiếp trong trình duyệt.
+            {t.lessonExtra.videoFallback}
           </p>
           <a
             href={cleanSrc}
@@ -103,7 +105,7 @@ const VideoPlayer = ({ src, poster, className = "" }: VideoPlayerProps) => {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 rounded-lg bg-primary-main px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
           >
-            Mở video ở tab mới
+            {t.lessonExtra.openVideoNewTab}
             <ExternalLink className="w-4 h-4" />
           </a>
         </div>

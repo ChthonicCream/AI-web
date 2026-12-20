@@ -60,7 +60,8 @@ export default function ItemQuizTracking({ changeTab, type, data, dataCourse, se
               <p className="whitespace-pre-line">{data.description}</p>
               {data?.suggestion && (
                 <p className="mt-2 text-xs text-slate-500">
-                  <strong>{t.lesson.hint}:</strong> {data.suggestion}
+                  <strong>{t.lesson.hint}:</strong>{" "}
+                  {String(data.suggestion).replace(/^(Gợi ý|Hint)\s*:\s*/i, "")}
                 </p>
               )}
             </div>

@@ -2,11 +2,17 @@
 
 import React, { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import IconPaypal from "../../../../../public/icons/IconPaypal";
 import { formatCurrency } from "@/lib/utils";
+import { useT } from "@/lib/i18n/dictionary";
 
 export default function ExpandItem({ totalPrice }: { totalPrice?: number }) {
   const [isOpen, setIsOpen] = useState(true);
+  const { t } = useT();
+  const vietQrBank = process.env.NEXT_PUBLIC_VIETQR_BANK?.trim() || "";
+  const vietQrAccount = process.env.NEXT_PUBLIC_VIETQR_ACCOUNT?.trim() || "";
+  const vietQrAccountName =
+    process.env.NEXT_PUBLIC_VIETQR_ACCOUNT_NAME?.trim() || "AI STUDY HUB";
+  const hasVietQrConfig = Boolean(vietQrBank && vietQrAccount);
 
   return (
     <div className="w-full border border-[#D4D4D8] rounded-xl p-4 shadow-sm bg-[#F4F4F5]">
@@ -60,7 +66,7 @@ export default function ExpandItem({ totalPrice }: { totalPrice?: number }) {
               fill="#00A63E"
             />
           </svg>
-          Quét QR CODE
+          {t.checkout.scanQrTitle}
         </div>
         <ChevronDown
           className={`w-5 h-5 text-[#71717B] transition-transform duration-300 ${
@@ -74,57 +80,45 @@ export default function ExpandItem({ totalPrice }: { totalPrice?: number }) {
           isOpen ? "max-h-max opacity-100" : "max-h-0 opacity-0"
         }`}
       >
-        <div className={`text-center lg:text-left`}>
-          <span>
-            Mở ứng dụng Internet banking và chọn 
-            <span className="font-bold">Quét mã</span>
-          </span>
-          <div className="flex gap-[32px] justify-center lg:justify-start mt-4 items-center flex-col md:flex-row">
-            <>
+        {hasVietQrConfig ? (
+          <div className="text-center lg:text-left">
+            <span>
+              {t.checkout.scanInstructionPrefix}{" "}
+              <span className="font-bold">{t.checkout.scanInstructionBold}</span>
+            </span>
+            <div className="flex gap-[32px] justify-center lg:justify-start mt-4 items-center flex-col md:flex-row">
               <img
-                src={`https://img.vietqr.io/image/${process.env.NEXT_PUBLIC_VIETQR_BANK}-${process.env.NEXT_PUBLIC_VIETQR_ACCOUNT}-compact2.png?amount=${totalPrice}&addInfo=YZ6GJ&accountName=${process.env.NEXT_PUBLIC_VIETQR_ACCOUNT_NAME}`}
+                src={`https://img.vietqr.io/image/${encodeURIComponent(vietQrBank)}-${encodeURIComponent(vietQrAccount)}-compact2.png?amount=${Math.max(0, Math.round(totalPrice || 0))}&accountName=${encodeURIComponent(vietQrAccountName)}`}
                 alt="VietQR"
-                className="w-[208px] hidden lg:block"
+                className="w-[140px] lg:w-[190px] rounded-lg border bg-white p-1"
               />
-              <img
-                src={`https://img.vietqr.io/image/${process.env.NEXT_PUBLIC_VIETQR_BANK}-${process.env.NEXT_PUBLIC_VIETQR_ACCOUNT}-compact2.png?amount=${totalPrice}&addInfo=YZ6GJ&accountName=${process.env.NEXT_PUBLIC_VIETQR_ACCOUNT_NAME}`}
-                alt="VietQR"
-                className="w-[140px] block lg:hidden"
-              />
-            </>
-            <div className="flex flex-col gap-2">
-              <span>
-                Tài khoản {process.env.NEXT_PUBLIC_VIETQR_BANK}:{" "}
-                <span className="font-semibold">
-                  {process.env.NEXT_PUBLIC_VIETQR_ACCOUNT}
+              <div className="flex flex-col gap-2">
+                <span>
+                  {t.checkout.bankLabel} {vietQrBank}:{" "}
+                  <span className="font-semibold">{vietQrAccount}</span>
                 </span>
-              </span>
-              <span>
-                Tên:{" "}
-                <span className="font-semibold">
-                  {decodeURIComponent(
-                    process.env.NEXT_PUBLIC_VIETQR_ACCOUNT_NAME || "",
-                  )}
+                <span>
+                  {t.checkout.accountHolder}:{" "}
+                  <span className="font-semibold">{vietQrAccountName}</span>
                 </span>
-              </span>
-              <span>
-                Số tiền:{" "}
-                <span className="font-semibold">
-                  {formatCurrency(totalPrice)}đ
+                <span>
+                  {t.checkout.amountLabel}:{" "}
+                  <span className="font-semibold">
+                    {formatCurrency(totalPrice)}đ
+                  </span>
                 </span>
-              </span>
-              <span>
-                Lời nhắn: <span className="font-semibold">YZ6GJ</span>
-              </span>
+                <span className="text-xs text-slate-600">
+                  {t.checkout.qrPendingHint}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
-      <div
-        className={`border border-[#D4D4D8] p-[12px] rounded-lg flex items-center cursor-pointer gap-2 ${isOpen ? "mt-6" : ""}`}
-      >
-        <IconPaypal />
-        <div>Thanh toán trực tuyến qua PayPal</div>
+        ) : (
+          <div className="rounded-lg bg-amber-50 border border-amber-200 p-4 text-sm text-amber-900">
+            <p className="font-semibold mb-1">{t.checkout.bankNotConfiguredTitle}</p>
+            <p className="text-amber-800">{t.checkout.bankNotConfiguredDesc}</p>
+          </div>
+        )}
       </div>
     </div>
   );

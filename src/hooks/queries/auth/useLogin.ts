@@ -6,6 +6,7 @@ import { authAPI } from "@/api/endpoints/auth.api";
 import { useMe } from "@/hooks/queries/auth/useMe";
 import { useGetOtp } from "@/hooks/queries/auth/useGetOtp";
 import toast from "react-hot-toast";
+import { getLocaleSync } from "@/lib/i18n/courseTitles";
 
 export const useLogin = () => {
   const setAuth = useAuthStore((state) => state.setAuth);
@@ -21,7 +22,11 @@ export const useLogin = () => {
         if (pis?.data) {
           setAuth(pis.data as any, data?.accessToken);
           if (pis.data.isEmailVerified) {
-            toast.success("Đăng nhập thành công!");
+            toast.success(
+              getLocaleSync() === "en"
+                ? "Signed in successfully!"
+                : "Đăng nhập thành công!",
+            );
             router.push("/dashboard/courses");
           } else {
             getOtp({email: pis.data.email});
@@ -46,7 +51,11 @@ export const useLoginGoogleMain = () => {
         if (pis?.data) {
           setAuth(pis.data as any, data?.accessToken);
           if (pis.data.isEmailVerified) {
-            toast.success("Đăng nhập thành công!");
+            toast.success(
+              getLocaleSync() === "en"
+                ? "Signed in successfully!"
+                : "Đăng nhập thành công!",
+            );
             router.push("/dashboard/courses");
           } else {
             getOtp({email: pis.data.email});

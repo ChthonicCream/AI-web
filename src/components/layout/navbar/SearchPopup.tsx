@@ -1,12 +1,16 @@
-import React, { useState, useEffect } from "react";
+"use client";
+
+import React, { useState, useEffect, useMemo } from "react";
 import { SearchNormal1 } from "iconsax-react";
 import { Loader2 } from "lucide-react";
-import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useCourses } from "@/hooks/queries/course/useCourses";
 import { CourseFilters } from "@/api/types/course.type";
 import { useRouter } from "next/navigation";
 import _ from "lodash";
+import { useT } from "@/lib/i18n/dictionary";
+import { localizeCourseTitle } from "@/lib/i18n/courseTitles";
 
 interface ISearchProps {
   open: boolean;
@@ -17,11 +21,15 @@ function SearchPopup({ open, setOpen }: ISearchProps) {
   const [searchValue, setSearchValue] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const router = useRouter();
+  const { t, locale } = useT();
 
-  // Debounce search input
-  const debouncedSetSearch = _.debounce((value: string) => {
-    setDebouncedSearch(value);
-  }, 500);
+  const debouncedSetSearch = useMemo(
+    () =>
+      _.debounce((value: string) => {
+        setDebouncedSearch(value);
+      }, 400),
+    [],
+  );
 
   useEffect(() => {
     debouncedSetSearch(searchValue);
@@ -30,19 +38,13 @@ function SearchPopup({ open, setOpen }: ISearchProps) {
     };
   }, [searchValue, debouncedSetSearch]);
 
-  // Prepare filters for API call
-  const filters: CourseFilters = {
-    search: debouncedSearch.trim() || undefined,
-  };
+  const trimmed = debouncedSearch.trim();
+  const filters: CourseFilters = { search: trimmed || undefined };
 
-  // Only fetch when there's a search term
   const { data: coursesData, isLoading, error } = useCourses(
-    debouncedSearch.trim() ? filters : undefined
+    filters,
+    open && trimmed.length > 0,
   );
-
-  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setSearchValue(e.target.value);
-  };
 
   const handleCourseClick = (slug: string) => {
     setOpen(false);
@@ -52,45 +54,49 @@ function SearchPopup({ open, setOpen }: ISearchProps) {
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
       setOpen(false);
+    } else if (e.key === "Enter" && searchValue.trim()) {
+      setOpen(false);
+      router.push(`/course?search=${encodeURIComponent(searchValue.trim())}`);
     }
   };
 
   return (
     <Dialog open={open} onOpenChange={() => setOpen(false)}>
       <DialogContent showCloseButton={false} className="w-[600px] max-w-[90vw]">
+        <DialogTitle className="sr-only">{t.searchPopup.placeholder}</DialogTitle>
         <div className="flex items-center gap-2">
           <SearchNormal1 size="24" color="#9F9FA9" />
           <Input
             className="border-0 shadow-none flex-1"
             value={searchValue}
-            onChange={handleSearchChange}
+            onChange={(e) => setSearchValue(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Bạn muốn tìm gì?"
+            placeholder={t.searchPopup.placeholder}
             autoFocus
           />
-          <DialogClose className="text-[13px] text-text-primary right-4 px-2 py-1 rounded-lg bg-zinc-100">
+          <DialogClose className="text-[13px] text-text-primary right-4 px-2 py-1 rounded-lg bg-zinc-100 cursor-pointer">
             ESC
           </DialogClose>
         </div>
-        
+
         <div className="max-h-[70vh] lg:max-h-[50vh] overflow-y-auto mt-4">
-          {!debouncedSearch.trim() ? (
+          {!trimmed ? (
             <div className="text-center py-8 text-gray-500">
               <SearchNormal1 size="48" color="#9F9FA9" className="mx-auto mb-2" />
-              <p>Nhập từ khóa để tìm kiếm khóa học</p>
+              <p>{t.searchPopup.hint}</p>
             </div>
           ) : isLoading ? (
             <div className="flex justify-center items-center py-8">
               <Loader2 className="animate-spin text-gray-400" size={24} />
-              <span className="ml-2 text-gray-500">Đang tìm kiếm...</span>
+              <span className="ml-2 text-gray-500">{t.searchPopup.searching}</span>
             </div>
           ) : error ? (
             <div className="text-center py-8">
-              <p className="text-red-500 mb-2">Có lỗi xảy ra khi tìm kiếm</p>
-              <p className="text-gray-500 text-sm">Vui lòng thử lại sau</p>
+              <p className="text-red-500 mb-2">{t.catalogExtra.errorLoad}</p>
+              <p className="text-gray-500 text-sm">{t.catalogExtra.retryHint}</p>
             </div>
           ) : coursesData?.data && coursesData.data.length > 0 ? (
-            <div className="space-y-3">
+            <div className="space-y-2">
               {coursesData.data.map((course) => (
                 <div
                   key={course.id}
@@ -98,30 +104,29 @@ function SearchPopup({ open, setOpen }: ISearchProps) {
                   onClick={() => handleCourseClick(course.slug)}
                 >
                   <h4 className="font-medium text-sm line-clamp-2">
-                    {course.title}
+                    {localizeCourseTitle(course.slug, course.title, locale)}
                   </h4>
                 </div>
               ))}
               {coursesData.meta.total > coursesData.data.length && (
                 <div className="text-center pt-3 border-t">
                   <button
+                    type="button"
                     onClick={() => {
                       setOpen(false);
-                      router.push(`/course-category?search=${encodeURIComponent(debouncedSearch)}`);
+                      router.push(`/course?search=${encodeURIComponent(trimmed)}`);
                     }}
-                    className="text-blue-600 text-sm hover:underline"
+                    className="text-blue-600 text-sm hover:underline cursor-pointer"
                   >
-                    Xem tất cả {coursesData.meta.total} kết quả
+                    {t.searchPopup.viewAll} ({coursesData.meta.total})
                   </button>
                 </div>
               )}
             </div>
           ) : (
             <div className="text-center py-8">
-              <p className="text-gray-500 mb-2">Không tìm thấy khóa học nào</p>
-              <p className="text-gray-400 text-sm">
-                Thử tìm kiếm với từ khóa khác
-              </p>
+              <p className="text-gray-500 mb-2">{t.searchPopup.noResults}</p>
+              <p className="text-gray-400 text-sm">{t.catalog.emptySubtitle}</p>
             </div>
           )}
         </div>

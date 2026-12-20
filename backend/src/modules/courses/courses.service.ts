@@ -169,7 +169,11 @@ export class CoursesService {
         id: { not: courseId },
         ...(current ? { categoryId: current.categoryId } : {}),
       },
-      include: { category: true, owner: true },
+      include: {
+        category: true,
+        owner: true,
+        modules: { include: { lessons: true } },
+      },
       take: 4,
     });
 

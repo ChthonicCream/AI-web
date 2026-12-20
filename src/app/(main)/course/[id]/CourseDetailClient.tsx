@@ -42,7 +42,8 @@ export default function CourseDetailPage() {
   const params = useParams();
   const slug = params?.id as string;
   const { cartId } = useCartStore();
-  const { user, isAuthenticated } = useAuthStore.getState();
+  const user = useAuthStore((s) => s.user);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
   // Fetch course data by slug
   const { data: courseDetail, isLoading, error } = useCourseBySlug(slug);
@@ -133,7 +134,7 @@ export default function CourseDetailPage() {
       <div className="flex justify-center items-center min-h-screen">
         <Loader2 className="animate-spin text-gray-400" size={48} />
         <span className="ml-2 text-gray-500">
-          Đang tải thông tin khóa học...
+          {t.courseDetailExtra.loadingCourse}
         </span>
       </div>
     );
@@ -145,10 +146,10 @@ export default function CourseDetailPage() {
       <div className="flex justify-center items-center min-h-screen">
         <div className="text-center">
           <p className="text-red-500 mb-2">
-            Có lỗi xảy ra khi tải thông tin khóa học
+            {t.courseDetailExtra.loadError}
           </p>
           <p className="text-gray-500 text-sm">
-            {error?.message || "Vui lòng thử lại sau"}
+            {t.catalogExtra.retryHint}
           </p>
         </div>
       </div>
@@ -160,12 +161,13 @@ export default function CourseDetailPage() {
     return (
       <div className="flex justify-center items-center min-h-screen">
         <div className="text-center">
-          <p className="text-gray-500 mb-2">Không tìm thấy khóa học</p>
+          <p className="text-gray-500 mb-2">{t.courseDetailExtra.notFound}</p>
           <button
+            type="button"
             onClick={() => router.push("/course")}
-            className="text-blue-500 hover:underline"
+            className="text-blue-500 hover:underline cursor-pointer"
           >
-            Quay lại danh sách khóa học
+            {t.courseDetailExtra.backToCatalog}
           </button>
         </div>
       </div>
@@ -225,7 +227,7 @@ export default function CourseDetailPage() {
       return;
     }
     if (user?.type === UserType.INSTRUCTOR) {
-      toast.error("Không dành cho giáo viên!");
+      toast.error(t.courseDetailExtra.notForTeacher);
       return;
     }
     if (moduleData?.data && moduleData?.data?.length > 0) {
@@ -233,7 +235,7 @@ export default function CourseDetailPage() {
         `/lesson?course=${slug}&module=${moduleData?.data?.[0]?.id}&lesson=${moduleData?.data?.[0]?.lessons?.[0]?.id}`,
       );
     } else {
-      toast.error("Hiện chưa có bài học nào!");
+      toast.error(t.courseDetailExtra.noLessonsYet);
     }
   };
 

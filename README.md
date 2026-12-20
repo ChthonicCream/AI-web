@@ -10,7 +10,7 @@
 
 ## 🎬 **Demo Video: AI Study Hub — Bilingual AI & Python Learning Platform (Full Live Demo)**
 
-[![AI Study Hub — Bilingual AI & Python Learning Platform (Full Live Demo)](public/images/demo-thumbnail.png)](#) <!-- TODO: Thay # bằng link YouTube sau khi upload -->
+[![AI Study Hub — Bilingual AI & Python Learning Platform (Full Live Demo)](public/images/demo-thumbnail.png)](https://youtu.be/Pjaf7JR5EDg)
 
 ---
 

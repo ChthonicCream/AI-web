@@ -14,7 +14,7 @@ import { useT } from "@/lib/i18n/dictionary";
 function AboutPage() {
   const { t } = useT();
   const router = useRouter();
-  const { isAuthenticated } = useAuthStore.getState();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
   const handleScrollToAbout = () => {
     document

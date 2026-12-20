@@ -3,12 +3,14 @@ import Image from "next/image";
 import { ArrowDown2, ArrowUp2, Backward5Seconds } from "iconsax-react";
 import { formatToHourUnit } from "@/until";
 import { useT } from "@/lib/i18n/dictionary";
+import { localizeCategoryTitle, localizeCourseTitle } from "@/lib/i18n/courseTitles";
 
 interface CourseSidebarProps {
   courseDetail: {
     id: string;
+    slug?: string;
     thumbnail: string;
-    category: { title: string };
+    category: { title: string; slug?: string };
     title: string;
     ratingAvg?: number;
     ratingCnt: number;
@@ -35,8 +37,18 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
   enrolled = false,
   handleLearn,
 }) => {
-  const { t } = useT();
+  const { t, locale } = useT();
   const [showMoreCardProduct, setShowMoreCardProduct] = useState(false);
+  const displayTitle = localizeCourseTitle(
+    courseDetail.slug,
+    courseDetail.title,
+    locale,
+  );
+  const displayCategory = localizeCategoryTitle(
+    courseDetail.category?.slug || courseDetail.category?.title,
+    courseDetail.category?.title,
+    locale,
+  );
 
   return (
     <div className="w-full lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
@@ -45,14 +57,14 @@ export const CourseSidebar: React.FC<CourseSidebarProps> = ({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={courseDetail.thumbnail || "/images/courses/ai-fundamentals-english.svg"}
-            alt={courseDetail.title}
+            alt={displayTitle}
             className="w-full h-full object-contain"
           />
         </div>
         <div className="text-primary-main text-sm font-semibold mb-1">
-          {courseDetail.category.title}
+          {displayCategory}
         </div>
-        <h2 className="text-lg font-bold leading-snug mb-3">{courseDetail.title}</h2>
+        <h2 className="text-lg font-bold leading-snug mb-3">{displayTitle}</h2>
 
         <div className="flex items-center text-sm mb-3">
           <div className="flex items-center">

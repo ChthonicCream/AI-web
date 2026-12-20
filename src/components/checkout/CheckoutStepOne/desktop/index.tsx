@@ -39,7 +39,6 @@ export default function CheckoutStepOneDesktop({
   };
 
   const handleDeleteItem = (id: string) => {
-    console.log("Delete item with id:", id);
     deleteItem.mutate(
       {
         cartId,
@@ -47,7 +46,6 @@ export default function CheckoutStepOneDesktop({
       },
       {
         onSuccess: () => {
-          console.log("Item deleted successfully");
           refetchCart();
         },
       },
@@ -62,7 +60,6 @@ export default function CheckoutStepOneDesktop({
       },
       {
         onSuccess: (data) => {
-          console.log("Order created successfully:", data);
           setOrderId(data.data.id);
           setQrCodeUrl(
             data?.data.payment?.gatewayPayment?.qrCodeUrl,
@@ -141,9 +138,9 @@ export default function CheckoutStepOneDesktop({
                     <td className="py-3 px-4 text-sm min-w-[300px]">
                       <div className="flex gap-4 items-center font-semibold">
                         <img
-                          className="h-12 w-16 rounded-sm"
+                          className="aspect-video w-20 rounded-sm bg-slate-950 object-contain shrink-0"
                           src={transaction.product.thumbnail}
-                          alt=""
+                          alt={transaction?.product.title || ""}
                         />
                         <div className="text-sm text-primary-contrastText font-light">
                           {transaction?.product.title}

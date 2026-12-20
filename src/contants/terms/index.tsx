@@ -5,7 +5,7 @@ export const TERMS_LIST = [
     title: '1. Giới thiệu',
     content: (
       <>
-        Chào mừng bạn đến với Ai Study Hub! Bằng cách truy cập và sử dụng trang web <a href="www.amerian.study" className="underline text-primary-main cursor-pointer">www.amerian.study</a> (sau đây gọi là &#34;Website&#34;), bạn đồng ý với các điều khoản và điều kiện dưới đây.
+        Chào mừng bạn đến với AI Study Hub! Bằng cách truy cập và sử dụng trang web <a href="https://ai-hub.ap.vn" className="underline text-primary-main cursor-pointer">ai-hub.ap.vn</a> (sau đây gọi là &#34;Website&#34;), bạn đồng ý với các điều khoản và điều kiện dưới đây.
       </>
     )
   },

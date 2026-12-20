@@ -9,6 +9,7 @@ import { useGetOrderById } from "@/hooks/queries/order/useOrder";
 import { useAuthStore } from "@/store/slices/auth.slice";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
+import { useT } from "@/lib/i18n/dictionary";
 
 interface ICheckoutStep {
   cartData?: CartItem[];
@@ -17,6 +18,7 @@ interface ICheckoutStep {
 export default function CheckoutStepFinalDesktop({ cartData }: ICheckoutStep) {
   const { qrCodeUrl, orderId } = useCartStore();
   const router = useRouter();
+  const { t } = useT();
   const hasNotifiedApprovalRef = useRef(false);
 
   const { data: orderDetail } = useGetOrderById(orderId, !!orderId, {
@@ -32,9 +34,9 @@ export default function CheckoutStepFinalDesktop({ cartData }: ICheckoutStep) {
   useEffect(() => {
     if (paymentStatus === "completed" && !hasNotifiedApprovalRef.current) {
       hasNotifiedApprovalRef.current = true;
-      toast.success("Thanh toán đã được phê duyệt tự động! Khóa học đã sẵn sàng.");
+      toast.success(t.checkout.paymentApprovedToast);
     }
-  }, [paymentStatus]);
+  }, [paymentStatus, t.checkout.paymentApprovedToast]);
 
   const handleNavigateToHome = () => {
     router.push(Routes.home);
@@ -52,11 +54,11 @@ export default function CheckoutStepFinalDesktop({ cartData }: ICheckoutStep) {
     ? `AISH${activeOrderId.replace(/-/g, "").slice(0, 8).toUpperCase()}`
     : "AISH";
 
-  const vietQrBank = process.env.NEXT_PUBLIC_VIETQR_BANK || "VPB";
-  const vietQrAccount =
-    process.env.NEXT_PUBLIC_VIETQR_ACCOUNT || "03363826286";
+  const vietQrBank = process.env.NEXT_PUBLIC_VIETQR_BANK?.trim() || "";
+  const vietQrAccount = process.env.NEXT_PUBLIC_VIETQR_ACCOUNT?.trim() || "";
   const vietQrAccountName =
-    process.env.NEXT_PUBLIC_VIETQR_ACCOUNT_NAME || "AI STUDY HUB";
+    process.env.NEXT_PUBLIC_VIETQR_ACCOUNT_NAME?.trim() || "AI STUDY HUB";
+  const hasVietQrConfig = Boolean(vietQrBank && vietQrAccount);
 
   const totalPrice = useMemo(() => {
     const itemsSum =
@@ -78,16 +80,17 @@ export default function CheckoutStepFinalDesktop({ cartData }: ICheckoutStep) {
   }, [orderDetail, cartData]);
 
   const fallbackVietQrImgUrl = useMemo(() => {
+    if (!hasVietQrConfig) return "";
     const params = new URLSearchParams({
       amount: String(Math.max(0, Math.round(totalPrice))),
       addInfo: transferMemo,
       accountName: vietQrAccountName,
     });
     return `https://img.vietqr.io/image/${encodeURIComponent(vietQrBank)}-${encodeURIComponent(vietQrAccount)}-compact2.png?${params.toString()}`;
-  }, [totalPrice, transferMemo, vietQrBank, vietQrAccount, vietQrAccountName]);
+  }, [hasVietQrConfig, totalPrice, transferMemo, vietQrBank, vietQrAccount, vietQrAccountName]);
 
   const phoneDisplay =
-    (user as { phoneNumber?: string } | null)?.phoneNumber || "Chưa cập nhật";
+    (user as { phoneNumber?: string } | null)?.phoneNumber || t.checkout.notUpdated;
 
   const renderStatusPayment = useMemo(() => {
     switch (paymentStatus) {
@@ -95,31 +98,31 @@ export default function CheckoutStepFinalDesktop({ cartData }: ICheckoutStep) {
         return (
           <div className="inline-flex items-center gap-2 font-semibold text-[#EFB100] bg-[#EFB10029] px-3 py-1.5 rounded-lg">
             <Loader2 size={14} className="animate-spin text-[#EFB100]" />
-            Đang tự động kiểm tra thanh toán...
+            {t.checkout.autoChecking}
           </div>
         );
       case "completed":
         return (
           <div className="inline-flex items-center gap-1.5 font-semibold text-[#22C55E] bg-[#22C55E14] px-3 py-1.5 rounded-lg">
             <CheckCircle2 size={15} className="text-[#22C55E]" />
-            Đã phê duyệt tự động
+            {t.checkout.autoApproved}
           </div>
         );
       case "failed":
         return (
           <div className="font-semibold text-[#EF4444] bg-[#EF444414] px-3 py-1.5 rounded-lg">
-            Thất bại
+            {t.checkout.failed}
           </div>
         );
       default:
         return (
           <div className="inline-flex items-center gap-2 font-semibold text-[#EFB100] bg-[#EFB10029] px-3 py-1.5 rounded-lg">
             <Loader2 size={14} className="animate-spin text-[#EFB100]" />
-            Chờ chuyển khoản VietQR
+            {t.checkout.waitingTransfer}
           </div>
         );
     }
-  }, [paymentStatus]);
+  }, [paymentStatus, t.checkout]);
 
   return (
     <div className="flex gap-[40px] w-full px-[5%] mb-[100px] lg:flex-row flex-col">
@@ -130,10 +133,10 @@ export default function CheckoutStepFinalDesktop({ cartData }: ICheckoutStep) {
               <CheckCircle2 size={20} className="text-green-600 shrink-0" />
               <div>
                 <div className="font-semibold">
-                  Thanh toán thành công — khóa học đã được mở khóa!
+                  {t.checkout.courseUnlockedTitle}
                 </div>
                 <div className="text-xs text-green-700">
-                  Hệ thống đã tự động xác nhận đơn hàng #{shortOrderCode}.
+                  {t.checkout.orderConfirmedPrefix} #{shortOrderCode}.
                 </div>
               </div>
             </div>
@@ -142,39 +145,39 @@ export default function CheckoutStepFinalDesktop({ cartData }: ICheckoutStep) {
               onClick={handleStartLearning}
               className="bg-green-600 hover:bg-green-700 text-white shrink-0"
             >
-              <span className="text-white">Vào học ngay</span>
+              <span className="text-white">{t.checkout.startLearning}</span>
             </Button>
           </div>
         )}
 
         <div className="w-full h-max mb-5">
           <div className="text-2xl font-semibold mb-[12px]">
-            Thông tin khách hàng
+            {t.checkout.customerInfo}
           </div>
           <div className="text-sm">
             <div className="flex gap-[20px] items-center mb-2">
-              <div className="w-[140px] text-[#71717B]">Tên</div>
-              <div className="font-semibold">{user?.fullName || "Học viên"}</div>
+              <div className="w-[140px] text-[#71717B]">{t.checkout.name}</div>
+              <div className="font-semibold">{user?.fullName || t.dashboardExtra.studentRole}</div>
             </div>
             <div className="flex items-center gap-[20px] mb-2">
-              <div className="w-[140px] text-[#71717B]">Điện thoại</div>
+              <div className="w-[140px] text-[#71717B]">{t.checkout.phone}</div>
               <div className="font-semibold">{phoneDisplay}</div>
             </div>
             <div className="flex items-center gap-[20px] mb-2">
-              <div className="w-[140px] text-[#71717B]">Email</div>
-              <div className="font-semibold">{user?.email || "Chưa cập nhật"}</div>
+              <div className="w-[140px] text-[#71717B]">{t.checkout.email}</div>
+              <div className="font-semibold">{user?.email || t.checkout.notUpdated}</div>
             </div>
             <div className="flex items-center gap-[20px] mb-2">
               <div className="w-[140px] text-[#71717B]">
-                Phương thức thanh toán
+                {t.checkout.paymentMethod}
               </div>
               <div className="font-semibold text-[#00B8DB] bg-[#00B8DB14] p-2 rounded-lg">
-                Quét VietQR tự động
+                {t.checkout.vietqrAuto}
               </div>
             </div>
             <div className="flex items-center gap-[20px] mb-2">
               <div className="w-[140px] text-[#71717B]">
-                Trạng thái thanh toán
+                {t.checkout.paymentStatus}
               </div>
               {renderStatusPayment}
             </div>
@@ -183,7 +186,7 @@ export default function CheckoutStepFinalDesktop({ cartData }: ICheckoutStep) {
 
         <div className="w-full h-max bg-gray-100 rounded-lg p-[24px] mb-5">
           <div className="text-2xl font-semibold mb-[12px]">
-            Mã đơn hàng: #{shortOrderCode}
+            {t.checkout.orderCode}: #{shortOrderCode}
           </div>
           <div className="border-b pb-2 border-b-[#E4E4E7]">
             {orderDetail?.items?.map((transaction, index) => (
@@ -193,7 +196,7 @@ export default function CheckoutStepFinalDesktop({ cartData }: ICheckoutStep) {
               >
                 <div className="flex gap-2 items-center font-semibold">
                   <img
-                    className="h-12 w-16 rounded-sm object-cover"
+                    className="aspect-video w-20 rounded-sm bg-slate-950 object-contain shrink-0"
                     src={transaction?.product.thumbnail}
                     alt={transaction?.product.title || ""}
                   />
@@ -211,7 +214,7 @@ export default function CheckoutStepFinalDesktop({ cartData }: ICheckoutStep) {
             ))}
           </div>
           <div className="flex justify-between items-center mt-3 gap-2">
-            <div className="text-sm font-medium">Tổng tiền</div>
+            <div className="text-sm font-medium">{t.checkout.totalAmount}</div>
             <div className="text-xl text-[#FF6900] font-semibold">
               {formatCurrency(totalPrice)}đ
             </div>
@@ -223,7 +226,7 @@ export default function CheckoutStepFinalDesktop({ cartData }: ICheckoutStep) {
             onClick={handleNavigateToHome}
             className="text-[#FFFFFF] px-4 py-2 rounded-lg"
           >
-            <span className="text-white">Tiếp tục mua sắm</span>
+            <span className="text-white">{t.checkout.continueShopping}</span>
           </Button>
           {paymentStatus === "completed" && (
             <Button
@@ -232,61 +235,87 @@ export default function CheckoutStepFinalDesktop({ cartData }: ICheckoutStep) {
               onClick={handleStartLearning}
               className="px-4 py-2 rounded-lg"
             >
-              Đi tới khóa học của tôi
+              {t.checkout.goToMyCourses}
             </Button>
           )}
         </div>
       </div>
 
       <div>
-        <div className="bg-[#00B8DB14] p-4 flex justify-between rounded-xl">
-          <div className="lg:text-left text-center">
-            <span>
-              Mở ứng dụng Internet banking và chọn{" "}
-              <span className="font-bold">Quét mã</span> (duyệt tự động sau vài giây)
-            </span>
-            <div className="flex gap-[32px] mt-4 justify-center items-center flex-col md:flex-row">
-              {qrCodeUrl ? (
-                <QRCodeSVG
-                  value={qrCodeUrl}
-                  size={150}
-                  bgColor="#ffffff"
-                  fgColor="#000000"
-                  level="L"
-                  minVersion={4}
-                />
-              ) : (
-                <img
-                  src={fallbackVietQrImgUrl}
-                  alt={`VietQR ${transferMemo}`}
-                  className="h-44 w-40 rounded-lg border bg-white object-contain p-1"
-                />
-              )}
-              <div className="flex flex-col gap-3">
-                <span>
-                  Ngân hàng ({vietQrBank}):{" "}
-                  <span className="font-semibold">{vietQrAccount}</span>
-                </span>
-                <span>
-                  Chủ tài khoản:{" "}
-                  <span className="font-semibold">{vietQrAccountName}</span>
-                </span>
-                <span>
-                  Số tiền:{" "}
-                  <span className="font-semibold">
-                    {formatCurrency(totalPrice)}đ
+        {qrCodeUrl || hasVietQrConfig ? (
+          <div className="bg-[#00B8DB14] p-4 flex justify-between rounded-xl">
+            <div className="lg:text-left text-center">
+              <span>
+                {t.checkout.scanInstructionPrefix}{" "}
+                <span className="font-bold">{t.checkout.scanInstructionBold}</span>{" "}
+                {t.checkout.scanInstructionSuffix}
+              </span>
+              <div className="flex gap-[32px] mt-4 justify-center items-center flex-col md:flex-row">
+                {qrCodeUrl ? (
+                  <QRCodeSVG
+                    value={qrCodeUrl}
+                    size={150}
+                    bgColor="#ffffff"
+                    fgColor="#000000"
+                    level="L"
+                    minVersion={4}
+                  />
+                ) : (
+                  <img
+                    src={fallbackVietQrImgUrl}
+                    alt={`VietQR ${transferMemo}`}
+                    className="h-44 w-40 rounded-lg border bg-white object-contain p-1"
+                  />
+                )}
+                <div className="flex flex-col gap-3">
+                  {hasVietQrConfig && (
+                    <>
+                      <span>
+                        {t.checkout.bankLabel} ({vietQrBank}):{" "}
+                        <span className="font-semibold">{vietQrAccount}</span>
+                      </span>
+                      <span>
+                        {t.checkout.accountHolder}:{" "}
+                        <span className="font-semibold">{vietQrAccountName}</span>
+                      </span>
+                    </>
+                  )}
+                  <span>
+                    {t.checkout.amountLabel}:{" "}
+                    <span className="font-semibold">
+                      {formatCurrency(totalPrice)}đ
+                    </span>
                   </span>
-                </span>
-                <span>
-                  Nội dung CK:{" "}
-                  <span className="font-semibold text-primary-main">
-                    {transferMemo}
+                  <span>
+                    {t.checkout.transferMemo}:{" "}
+                    <span className="font-semibold text-primary-main">
+                      {transferMemo}
+                    </span>
                   </span>
-                </span>
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="bg-amber-50 border border-amber-200 p-5 rounded-xl max-w-sm">
+            <div className="font-semibold text-amber-900 mb-2">
+              {t.checkout.bankNotConfiguredTitle}
+            </div>
+            <p className="text-sm text-amber-800 mb-3">
+              {t.checkout.bankNotConfiguredDesc}
+            </p>
+            <div className="text-sm text-slate-700 mb-3">
+              {t.checkout.transferMemo}:{" "}
+              <span className="font-semibold text-primary-main">{transferMemo}</span>
+            </div>
+            <a
+              href={`mailto:contact@ai-hub.ap.vn?subject=${encodeURIComponent(`Order #${shortOrderCode} (${transferMemo})`)}`}
+              className="inline-flex items-center justify-center rounded-lg bg-primary-main px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
+            >
+              {t.checkout.contactSupport}
+            </a>
+          </div>
+        )}
       </div>
     </div>
   );

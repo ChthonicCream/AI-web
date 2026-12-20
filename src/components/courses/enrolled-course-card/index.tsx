@@ -5,6 +5,12 @@ import { Book, Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
 import { useCourseBySlug, useModule } from "@/hooks/queries/course/useCourses";
+import { useT } from "@/lib/i18n/dictionary";
+import {
+  formatInstructorLabel,
+  localizeCategoryTitle,
+  localizeCourseTitle,
+} from "@/lib/i18n/courseTitles";
 
 interface EnrolledCourseCardProps {
   imageUrl: string;
@@ -32,15 +38,23 @@ function EnrolledCourseCard({
   slug,
 }: EnrolledCourseCardProps) {
   const router = useRouter();
+  const { t, locale } = useT();
   const { data: courseDetail } = useCourseBySlug(slug);
   const {
     data: moduleData,
     isLoading,
   } = useModule(courseDetail?.id || "");
 
+  const displayName = localizeCourseTitle(slug, courseName, locale);
+  const displayCategory = localizeCategoryTitle(category, category, locale);
+  const displayInstructor = formatInstructorLabel(
+    instructor,
+    t.catalog.instructorPrefix,
+  );
+
   const handleLearn = () => {
     if (isLoading) {
-      toast.error("Đang tải bài học");
+      toast.error(t.dashboardExtra.loadingLessons);
       return;
     }
     if (moduleData?.data && moduleData?.data?.length > 0) {
@@ -48,7 +62,7 @@ function EnrolledCourseCard({
         `/lesson?course=${slug}&module=${moduleData?.data?.[0]?.id}&lesson=${moduleData?.data?.[0]?.lessons?.[0]?.id}`,
       );
     } else {
-      toast.error("Hiện chưa có bài học nào!");
+      toast.error(t.dashboardExtra.noLessons);
     }
   };
 
@@ -56,40 +70,40 @@ function EnrolledCourseCard({
     <div
       role="presentation"
       onClick={handleLearn}
-      className="bg-white rounded-lg overflow-hidden shadow-md cursor-pointer border border-gray-200"
+      className="bg-white rounded-lg overflow-hidden shadow-md cursor-pointer border border-gray-200 hover:-translate-y-0.5 hover:shadow-lg transition-all"
     >
       {/* Course Image */}
-      <div className="relative">
+      <div className="relative aspect-video w-full overflow-hidden bg-slate-950">
         <img
           src={imageUrl}
-          alt={courseName}
-          className="w-full h-48 object-cover"
+          alt={displayName}
+          className="w-full h-full object-contain"
         />
       </div>
 
       {/* Card Content */}
       <div className="p-4">
-        <div className="text-blue-600 text-sm mb-2">{category}</div>
-        <h4 className="font-semibold text-lg mb-2 line-clamp-2">
-          {courseName}
+        <div className="text-blue-600 text-sm mb-2 truncate">{displayCategory}</div>
+        <h4 className="font-semibold text-lg mb-2 line-clamp-2" title={displayName}>
+          {displayName}
         </h4>
-        <div className="text-gray-600 text-sm mb-3">{instructor}</div>
+        <div className="text-gray-600 text-sm mb-3 truncate">{displayInstructor}</div>
 
         <div className="flex items-center gap-4 text-sm mb-4">
           <div className="flex items-center text-gray-500">
             <Book className="w-4 h-4 mr-1" />
-            {lessonCount} Bài học
+            {lessonCount} {t.catalog.lessons}
           </div>
           <div className="flex items-center text-gray-500">
             <Users className="w-4 h-4 mr-1" />
-            {studentCount} Người học
+            {studentCount} {t.catalog.students}
           </div>
         </div>
 
         {/* Progress Section */}
         <div className="mb-4">
           <div className="flex justify-between items-center mb-2">
-            <span className="text-sm text-gray-600">Hoàn thành:</span>
+            <span className="text-sm text-gray-600">{t.dashboardExtra.completedPrefix}:</span>
             <span className="text-sm font-medium">{progress}%</span>
           </div>
           <Progress value={progress} className="h-2" />
@@ -101,19 +115,25 @@ function EnrolledCourseCard({
             <Button
               variant="outline"
               size="sm"
-              onClick={onEdit}
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit?.();
+              }}
               className="text-gray-600 border-gray-300"
             >
-              Chỉnh sửa
+              {t.dashboardExtra.editCourse}
             </Button>
           ) : (
             <Button
               variant="default"
               size="sm"
-              onClick={handleLearn}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleLearn();
+              }}
               className="bg-gray-800 hover:bg-gray-700 text-[#FFFFFF]"
             >
-              Tiếp tục
+              {t.dashboardExtra.continueLearning}
             </Button>
           )}
         </div>

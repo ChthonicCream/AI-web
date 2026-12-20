@@ -24,6 +24,7 @@ import { useCreateCart, useGetCart } from "@/hooks/queries/cart/useCartApi";
 import { useAuthStore } from "@/store/slices/auth.slice";
 import { useLanguageStore } from "@/store/slices/language.slice";
 import { useT } from "@/lib/i18n/dictionary";
+import { localizeCategoryTitle } from "@/lib/i18n/courseTitles";
 
 function Navbar() {
   const pathname = usePathname();
@@ -96,7 +97,9 @@ function Navbar() {
   const minutes = Math.floor((timeLeft % 3600) / 60);
   const seconds = timeLeft % 60;
 
-  const navigateToFlashSale = () => {};
+  const navigateToFlashSale = () => {
+    router.push(Routes.courses);
+  };
 
   const navigateToCheckout = () => {
     if (isAuthenticated) {
@@ -173,26 +176,27 @@ function Navbar() {
         <motion.div className="bg-gray-900 relative">
           <div
             onClick={() => setIsFlashSale(false)}
-            className="cursor-pointer p-2 absolute right-2 lg:top-[50%] lg:translate-y-[-50%] top-2"
+            className="cursor-pointer p-2 absolute right-2 lg:top-[50%] lg:translate-y-[-50%] top-2 z-10"
+            aria-label="Close banner"
           >
             <CloseCircle size="20" color="#FFFFFF" />
           </div>
-          <div className="md:max-w-3xl max-w-sm lg:max-w-5xl xl:max-w-7xl mx-auto lg:flex-row flex-col flex items-center justify-between px-6 py-2">
+          <div className="md:max-w-3xl max-w-sm lg:max-w-5xl xl:max-w-7xl mx-auto lg:flex-row flex-col flex items-center justify-between gap-2 pl-4 pr-12 py-2">
             <div
               onClick={navigateToFlashSale}
               className="cursor-pointer flex-row flex gap-1 items-center"
             >
-              <span className="text-[#FFFFFF] lg:text-lg text-base font-semibold py-1 px-2.5 bg-tertiary-main rounded-[10px]">
-                Hot
+              <span className="text-[#FFFFFF] lg:text-lg text-sm font-semibold py-0.5 px-2.5 bg-tertiary-main rounded-[10px]">
+                {t.nav.promoHot}
               </span>
-              <span className="lg:text-base text-[#FFFFFF] text-xs pl-4">
-                Nhanh tay nhận ưu đãi đến{" "}
-                <span className="text-tertiary-light"> 20%</span>
+              <span className="lg:text-base text-[#FFFFFF] text-xs pl-2">
+                {t.nav.promoText}{" "}
+                <span className="text-tertiary-light font-semibold">20%</span>
               </span>
             </div>
-            <div className="flex gap-2 items-center pl-6">
-              <span className="text-sm font-semibold text-[#FFFFFF]">
-                KẾT THÚC TRONG
+            <div className="flex gap-1.5 sm:gap-2 items-center">
+              <span className="text-xs sm:text-sm font-semibold text-[#FFFFFF]">
+                {t.nav.endsIn}
               </span>
               <div className="h-8 w-10 flex items-center justify-center bg-zinc-800 rounded-lg p-1.5 text-xl text-secondary-light font-semibold">
                 {String(hours).padStart(2, "0")}
@@ -218,10 +222,10 @@ function Navbar() {
           scrolled ? "bg-white/85 backdrop-blur-sm top-0" : "bg-transparent"
         }`}
       >
-        <div className="w-full py-2 lg:px-10 px-4">
-          <div className="flex justify-between items-center">
+        <div className="w-full py-2 px-3 lg:px-10">
+          <div className="flex justify-between items-center gap-2">
             {/* Nav Routes */}
-            <div className="flex items-center space-x-4 md:space-x-8">
+            <div className="flex items-center gap-2 md:gap-6 min-w-0">
               <MenuMobile />
 
               <Image
@@ -230,7 +234,7 @@ function Navbar() {
                 width={153}
                 height={30}
                 onClick={handleNavigateToHome}
-                className="h-[30px] w-auto cursor-pointer object-contain block lg:hidden"
+                className="h-6 sm:h-[30px] w-auto max-w-[120px] sm:max-w-[153px] cursor-pointer object-contain block lg:hidden shrink-0"
                 priority
               />
 
@@ -248,7 +252,13 @@ function Navbar() {
                 <DropdownMenuTrigger className="hidden lg:block focus-visible:outline-none">
                   <div className="flex gap-2 items-center cursor-pointer bg-[#919EAB14] p-1.5 rounded-md">
                     <div className="bg-white px-1.5 py-1 rounded-md">
-                      {selectedCategory ? selectedCategory.title : t.nav.explore}
+                      {selectedCategory
+                        ? localizeCategoryTitle(
+                            selectedCategory.slug,
+                            selectedCategory.title,
+                            locale,
+                          )
+                        : t.nav.explore}
                     </div>
                     <ArrowDown2 size={16} color="#27272A" />
                   </div>
@@ -270,7 +280,11 @@ function Navbar() {
                         }`}
                         onClick={() => handleNavigateToProduct(category)}
                       >
-                        {category.title}
+                        {localizeCategoryTitle(
+                          category.slug,
+                          category.title,
+                          locale,
+                        )}
                       </Button>
                     </DropdownMenuItem>
                   ))}
@@ -279,60 +293,43 @@ function Navbar() {
             </div>
 
             {/* Buttons */}
-            <div className="flex space-x-6 items-center">
-              <div className="flex items-center gap-4">
-                {/*<Image*/}
-                {/*  src="/vietnam.svg"*/}
-                {/*  alt="Logo"*/}
-                {/*  className="m-2 lg:block hidden"*/}
-                {/*  width={28}*/}
-                {/*  height={20}*/}
-                {/*/>*/}
-
-                <div className="flex gap-2 items-center">
+            <div className="flex items-center shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-3 lg:gap-4">
+                <div className="flex gap-1 sm:gap-2 items-center">
                   <Button
-                    style={{ padding: 8 }}
+                    style={{ padding: 6 }}
                     size="lg"
                     type="button"
                     variant="ghost"
                     onClick={() => {
                       setOpenSearch(true);
                     }}
+                    className="h-8 w-8 lg:h-10 lg:w-10"
                   >
-                    <SearchNormal size={24} color="#71717B" />
+                    <SearchNormal size={20} color="#71717B" className="lg:w-6 lg:h-6" />
                   </Button>
-                  {/*<span className="p-1 bg-white text-sm rounded shadow">*/}
-                  {/*  ⌘K*/}
-                  {/*</span>*/}
-                  {/*<Button size="lg" type="button" variant="ghost">*/}
-                  {/*  <Heart size="24" color="#71717B" />*/}
-                  {/*</Button>*/}
                   <button
                     type="button"
                     onClick={handleToggleLocale}
                     aria-label="Toggle language"
-                    className="px-2.5 py-1 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-bold text-slate-700 cursor-pointer transition-colors"
+                    className="px-2 py-1 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-bold text-slate-700 cursor-pointer transition-colors"
                   >
                     {mounted ? (locale === "en" ? "EN" : "VI") : "VI"}
                   </button>
                   <NotificationBadge label={mounted ? countCart.toString() : "0"}>
                     <Button
-                      style={{ padding: 8 }}
+                      style={{ padding: 6 }}
                       size="lg"
                       type="button"
                       variant="ghost"
                       onClick={navigateToCheckout}
+                      className="h-8 w-8 lg:h-10 lg:w-10"
                     >
-                      <BagHappy size="24" color="#71717B" />
+                      <BagHappy size={20} color="#71717B" className="lg:w-6 lg:h-6" />
                     </Button>
                   </NotificationBadge>
                 </div>
 
-                {/*<NotificationBadge label="0">*/}
-                {/*  <Button size="lg" type="button" variant="ghost">*/}
-                {/*    <Notification size="24" color="#71717B" />*/}
-                {/*  </Button>*/}
-                {/*</NotificationBadge>*/}
                 {mounted && isAuthenticated ? (
                   <Image
                     onClick={navigateToProfile}
@@ -343,7 +340,7 @@ function Navbar() {
                     alt="Avatar"
                     width={40}
                     height={40}
-                    className="cursor-pointer rounded-full h-[40px] w-[40px] object-cover"
+                    className="cursor-pointer rounded-full h-8 w-8 lg:h-[40px] lg:w-[40px] object-cover shrink-0"
                   />
                 ) : (
                   <div className="lg:flex gap-2 items-center hidden">

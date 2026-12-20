@@ -18,6 +18,7 @@ import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useConfirmResetPassword } from "@/hooks/queries/auth/useConfirmResetPassword";
 import { Routes } from "@/lib/routes/routes";
+import { useT } from "@/lib/i18n/dictionary";
 
 const setPasswordSchema = z
   .object({
@@ -41,8 +42,8 @@ const inputClassName =
   "h-[54px] w-full rounded-[10px] border border-[rgba(145,158,171,0.32)] px-3.5 text-base leading-6 placeholder:text-text-disabled focus-visible:border-primary-main focus-visible:ring-primary-main/20";
 
 function SetPasswordPage() {
-  const { error } = useLogin();
-  const { mutate: confirmReset, isPending } = useConfirmResetPassword();
+  const { mutate: confirmReset, isPending, error } = useConfirmResetPassword();
+  const { t } = useT();
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -76,10 +77,10 @@ function SetPasswordPage() {
     <div className="flex w-full flex-col items-center gap-10">
       <div className="flex w-full flex-col items-center gap-2 text-center">
         <h1 className="text-[32px] font-normal leading-[48px] text-text-primary">
-          Đặt lại mật khẩu
+          {t.authExtraMore.resetTitle}
         </h1>
         <p className="text-sm leading-[22px] text-text-secondary">
-          Yêu cầu đặt lại mật khẩu.
+          {t.authExtraMore.resetSubtitle}
         </p>
       </div>
 
@@ -90,8 +91,7 @@ function SetPasswordPage() {
         >
           {error && (
             <div className="rounded-[10px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-              {error.message ||
-                "Đã xảy ra lỗi khi đặt lại mật khẩu. Vui lòng thử lại."}
+              {(error as Error)?.message || t.dashboardExtra.loadError}
             </div>
           )}
 

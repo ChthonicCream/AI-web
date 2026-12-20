@@ -16,16 +16,19 @@ import { usePathname, useRouter } from "next/navigation";
 import { clsx } from "clsx";
 import Link from "next/link";
 import { useAuthContext } from "@/context/AuthProvider";
+import { useT } from "@/lib/i18n/dictionary";
 
 export const MenuMobile = () => {
   const router = useRouter();
   const pathname = usePathname();
   const { user, isAuthenticated, signOut } = useAuthContext();
+  const { t } = useT();
   const [isExploreOpen, setIsExploreOpen] = React.useState(false);
   const [open, setOpen] = useState(false);
 
   const handleNavigateToHome = () => {
     router.push(Routes.home);
+    setOpen(false);
   };
 
   const handleRoute = (href: string) => {
@@ -34,125 +37,91 @@ export const MenuMobile = () => {
   };
 
   const listExplore = [
-    {
-      label: "Code.org",
-      // href: Routes.home,
-      onClick: () => {
-        // handleRoute(Routes.home);
-      },
-    },
-    {
-      label: "Scratch",
-      // href: Routes.course,
-      onClick: () => {
-        // handleRoute(Routes.course);
-      },
-    },
-    {
-      label: "Thiết kế web-app",
-      // href: Routes.teacher,
-      onClick: () => {
-        // handleRoute(Routes.teacher);
-      },
-    },
-    {
-      label: "Python",
-      // href: Routes.news,
-      onClick: () => {
-        // handleRoute(Routes.news);
-      },
-    },
-    {
-      label: "Minecraft",
-    },
-    {
-      label: "Lập trình Robotics",
-    },
-    {
-      label: "Trí tuệ nhân tạo",
-    },
+    { label: t.mobileMenu.courses, href: Routes.courses },
+    { label: t.mobileMenu.about, href: Routes.abouts },
+    { label: t.mobileMenu.instructors, href: Routes.instructors },
+    { label: t.mobileMenu.faq, href: Routes.faq },
+    { label: t.mobileMenu.contact, href: Routes.contact },
   ];
 
   const listMenu = [
     {
-      label: "Thông báo",
+      label: t.mobileMenu.notification,
       href: Routes.notification,
-      onClick: () => {
-        handleRoute(Routes.notification);
-      },
+      onClick: () => handleRoute(Routes.notification),
     },
     {
-      label: "Khám phá",
-      // href: Routes.home,
-      onClick: () => {
-        setIsExploreOpen(true);
-      },
+      label: t.mobileMenu.explore,
+      href: "",
+      onClick: () => setIsExploreOpen(true),
     },
     {
-      label: "Tổng quan",
-      href: Routes.home,
-      onClick: () => {
-        handleRoute(Routes.home);
-      },
+      label: t.mobileMenu.dashboard,
+      href: Routes.dashboard,
+      onClick: () => handleRoute(Routes.dashboard),
     },
     {
-      label: "Hồ sơ",
+      label: t.dashboard.profile,
       href: Routes.profile,
-      onClick: () => {
-        handleRoute(Routes.profile);
-      },
+      onClick: () => handleRoute(Routes.profile),
     },
     {
-      label: "Khoá học đã đăng ký",
+      label: t.mobileMenu.myCourses,
       href: Routes.courseRegister,
-      onClick: () => {
-        handleRoute(Routes.courseRegister);
-      },
+      onClick: () => handleRoute(Routes.courseRegister),
     },
     {
-      label: "Yêu thích",
+      label: t.mobileMenu.favorites,
       href: Routes.favorite,
-      onClick: () => {
-        handleRoute(Routes.favorite);
-      },
+      onClick: () => handleRoute(Routes.favorite),
     },
     {
-      label: "Đánh giá",
+      label: t.dashboard.reviews,
       href: Routes.rating,
-      onClick: () => {
-        handleRoute(Routes.rating);
-      },
+      onClick: () => handleRoute(Routes.rating),
     },
     {
-      label: "Kiểm tra",
+      label: t.dashboard.testScores,
       href: Routes.audit,
-      onClick: () => {
-        handleRoute(Routes.audit);
-      },
+      onClick: () => handleRoute(Routes.audit),
     },
     {
-      label: "Lịch sử mua hàng",
+      label: t.dashboard.purchaseHistory,
       href: Routes.historyPurchases,
-      onClick: () => {
-        handleRoute(Routes.historyPurchases);
-      },
+      onClick: () => handleRoute(Routes.historyPurchases),
     },
     {
-      label: "Cài đặt",
-      // href: Routes.course,
-      onClick: () => {
-        handleRoute("/dashboard/settings");
-      },
+      label: t.mobileMenu.settings,
+      href: "/dashboard/settings",
+      onClick: () => handleRoute("/dashboard/settings"),
     },
   ];
 
   const listMenuNotLogin = [
     {
-      label: "Tổng quan",
-      href: Routes.home,
-      onClick: () => {
-        handleRoute(Routes.home);
-      },
+      label: t.mobileMenu.courses,
+      href: Routes.courses,
+      onClick: () => handleRoute(Routes.courses),
+    },
+    {
+      label: t.mobileMenu.about,
+      href: Routes.abouts,
+      onClick: () => handleRoute(Routes.abouts),
+    },
+    {
+      label: t.mobileMenu.instructors,
+      href: Routes.instructors,
+      onClick: () => handleRoute(Routes.instructors),
+    },
+    {
+      label: t.mobileMenu.faq,
+      href: Routes.faq,
+      onClick: () => handleRoute(Routes.faq),
+    },
+    {
+      label: t.mobileMenu.contact,
+      href: Routes.contact,
+      onClick: () => handleRoute(Routes.contact),
     },
   ];
 
@@ -163,7 +132,7 @@ export const MenuMobile = () => {
 
   return (
     <Drawer open={open} onOpenChange={setOpen}>
-      <DrawerTrigger>
+      <DrawerTrigger className="shrink-0">
         <HambergerMenu
           className="block lg:hidden"
           variant="Broken"
@@ -184,29 +153,22 @@ export const MenuMobile = () => {
           />
         </div>
         {isExploreOpen ? (
-          <div className="flex-1 overflow-scroll">
+          <div className="flex-1 overflow-y-auto px-2">
             <Button
               onClick={() => setIsExploreOpen(false)}
-              className="bg-[#919EAB]/8 h-[60px] px-10 gap-3 w-full justify-start rounded-[10px]"
+              className="bg-[#919EAB]/8 h-[52px] px-4 gap-3 w-full justify-start rounded-[10px]"
             >
               <ArrowLeft2 size="14" color="#637381" />
-              <span className="font-semibold text-sm">Menu</span>
+              <span className="font-semibold text-sm">{t.mobileMenu.explore}</span>
             </Button>
-            <div className="mt-6 flex flex-col gap-2">
-              <Button
-                className={clsx(
-                  "bg-transparent px-3 h-11 w-full justify-start rounded-[10px] shadow-none text-sm font-medium text-secondary",
-                )}
-              >
-                Khám phá
-              </Button>
-              {listExplore.map((item, index) => (
+            <div className="mt-4 flex flex-col gap-1">
+              {listExplore.map((item) => (
                 <Button
-                  key={index}
+                  key={item.href}
                   className={clsx(
                     "bg-transparent px-3 h-11 w-full justify-start rounded-[10px] shadow-none text-sm font-medium text-secondary",
                   )}
-                  onClick={item.onClick}
+                  onClick={() => handleRoute(item.href)}
                 >
                   {item.label}
                 </Button>
@@ -214,40 +176,39 @@ export const MenuMobile = () => {
             </div>
           </div>
         ) : (
-          <div className="flex-1 overflow-scroll">
+          <div className="flex-1 overflow-y-auto px-2">
             {isAuthenticated && (
               <Button
                 onClick={navigateToProfile}
                 className="bg-[#919EAB]/8 h-[60px] px-2.5 gap-3 w-full justify-between items-center rounded-[10px]"
               >
                 <Image
-                  src={"/images/banner-sign-in.png"} // Đường dẫn đến avatar
+                  src={user?.avatarUrl || "/images/home/figma/avatar-1.png"}
                   alt="Avatar"
                   width={40}
                   height={40}
-                  className="cursor-pointer rounded-full h-[40px] w-[40px]"
+                  className="cursor-pointer rounded-full h-[40px] w-[40px] object-cover"
                 />
-                <div className="flex flex-col flex-1 items-start">
-                  <span className="leading-[22px] text-primary-contrastText font-semibold text-sm">
-                    {user?.fullName || user?.name || "Học viên"}
+                <div className="flex flex-col flex-1 items-start min-w-0">
+                  <span className="leading-[22px] text-primary-contrastText font-semibold text-sm truncate w-full text-left">
+                    {user?.fullName || user?.name || t.mobileMenu.student}
                   </span>
-                  <span className="text-secondary text-xs leading-[18px]">
+                  <span className="text-secondary text-xs leading-[18px] truncate w-full text-left">
                     {user?.email || ""}
                   </span>
                 </div>
-                <div>
-                  <ArrowRight2 size="14" color="#637381" />
-                </div>
+                <ArrowRight2 size="14" color="#637381" />
               </Button>
             )}
-            <div className="mt-6 flex flex-col gap-2">
+            <div className="mt-4 flex flex-col gap-1">
               {(isAuthenticated ? listMenu : listMenuNotLogin).map(
                 (item, index) => (
                   <Button
                     key={index}
                     className={clsx(
                       "bg-transparent px-3 h-11 w-full justify-start rounded-[10px] shadow-none text-sm font-medium text-secondary",
-                      pathname === item.href &&
+                      item.href &&
+                        pathname === item.href &&
                         "text-primary-main bg-primary-main/8",
                     )}
                     onClick={item.onClick}
@@ -261,22 +222,28 @@ export const MenuMobile = () => {
         )}
         {isAuthenticated ? (
           <Button
-            onClick={signOut}
+            onClick={() => {
+              signOut();
+              setOpen(false);
+            }}
             variant="default"
-            className="bg-error-main/16 mb-6 h-10  shadow-md hover:shadow-xl hover:shadow-primary-main/20 transition-shadow duration-300 text-error-main px-4 py-1.5 rounded-[10px]"
+            className="bg-error-main/16 mx-3 mb-6 h-10 text-error-main px-4 py-1.5 rounded-[10px]"
           >
-            Đăng xuất
+            {t.mobileMenu.logout}
           </Button>
         ) : (
           <DrawerFooter className="mb-6">
-            <Button variant="ghost" className="h-10">
-              <Link href={Routes.login}>Đăng nhập</Link>
+            <Button variant="ghost" className="h-10" onClick={() => setOpen(false)}>
+              <Link href={Routes.login}>{t.mobileMenu.login}</Link>
             </Button>
             <Button
               variant="default"
-              className="bg-primary-main h-10  shadow-md hover:shadow-xl hover:shadow-primary-main/20 transition-shadow duration-300 text-white px-4 py-1.5 rounded-[10px]"
+              className="bg-primary-main h-10 shadow-md text-white px-4 py-1.5 rounded-[10px]"
+              onClick={() => setOpen(false)}
             >
-              <Link href={Routes.login}>Bắt đầu miễn phí</Link>
+              <Link href={Routes.login} className="text-white">
+                {t.nav.startFree}
+              </Link>
             </Button>
           </DrawerFooter>
         )}

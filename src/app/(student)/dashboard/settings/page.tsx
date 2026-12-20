@@ -23,6 +23,7 @@ import { useUploadAvatar } from "@/hooks/queries/auth/useUploadAvatar";
 import { useUploadFile } from "@/hooks/queries/course/useUploadFile";
 import { useAuthStore } from "@/store/slices/auth.slice";
 import { useQueryClient } from "@tanstack/react-query";
+import { useT } from "@/lib/i18n/dictionary";
 
 type TabType = "profile" | "security";
 
@@ -66,8 +67,9 @@ function SettingsPage() {
   const avatarInputRef = useRef<HTMLInputElement>(null);
   // const coverInputRef = useRef<HTMLInputElement>(null);
 
-  const user = useAuthStore.getState().user;
-  const { updateUser: updateUserStore } = useAuthStore();
+  const { t } = useT();
+  const user = useAuthStore((s) => s.user);
+  const updateUserStore = useAuthStore((s) => s.updateUser);
   const queryClient = useQueryClient()
 
   const {
@@ -256,30 +258,30 @@ function SettingsPage() {
 
   return (
     <div className="bg-white shadow h-max p-6 rounded-2xl">
-      <h2 className="text-2xl font-semibold mb-6">Setting</h2>
+      <h2 className="text-2xl font-semibold mb-6">{t.dashboardExtra.settingsTitle}</h2>
 
       {/* Tabs */}
       <div className="border-b border-gray-200 mb-6">
         <div className="flex space-x-8">
           <button
-            className={`pb-3 px-1 border-b-2 font-medium text-sm ${
+            className={`pb-3 px-1 border-b-2 font-medium text-sm cursor-pointer ${
               activeTab === "profile"
                 ? "border-black text-black"
                 : "border-transparent text-gray-500 hover:text-gray-700"
             }`}
             onClick={() => setActiveTab("profile")}
           >
-            Hồ sơ
+            {t.dashboardExtra.tabProfile}
           </button>
           <button
-            className={`pb-3 px-1 border-b-2 font-medium text-sm ${
+            className={`pb-3 px-1 border-b-2 font-medium text-sm cursor-pointer ${
               activeTab === "security"
                 ? "border-black text-black"
                 : "border-transparent text-gray-500 hover:text-gray-700"
             }`}
             onClick={() => setActiveTab("security")}
           >
-            Bảo mật
+            {t.dashboardExtra.tabSecurity}
           </button>
         </div>
       </div>
@@ -432,11 +434,11 @@ function SettingsPage() {
                   render={({ field }) => (
                     <FormItem>
                       <label className="block text-sm font-medium text-gray-700">
-                        Tên
+                        {t.dashboardExtra.firstName}
                       </label>
                       <FormControl>
                         <Input
-                          placeholder="Chris"
+                          placeholder={t.dashboardExtra.firstNamePlaceholder}
                           className="border border-gray-200"
                           disabled={isUpdatingUser || isLoadingUser}
                           {...field}
@@ -454,11 +456,11 @@ function SettingsPage() {
                   render={({ field }) => (
                     <FormItem>
                       <label className="block text-sm font-medium text-gray-700">
-                        Họ
+                        {t.dashboardExtra.lastName}
                       </label>
                       <FormControl>
                         <Input
-                          placeholder="Hemsworth"
+                          placeholder={t.dashboardExtra.lastNamePlaceholder}
                           className="border border-gray-200"
                           disabled={isUpdatingUser || isLoadingUser}
                           {...field}
@@ -476,11 +478,11 @@ function SettingsPage() {
                   render={({ field }) => (
                     <FormItem>
                       <label className="block text-sm font-medium text-gray-700">
-                        Tên người dùng
+                        {t.dashboardExtra.username}
                       </label>
                       <FormControl>
                         <Input
-                          placeholder="chrishemsworth"
+                          placeholder="student_ai"
                           className="border border-gray-200"
                           disabled={isUpdatingUser || isLoadingUser}
                           {...field}
@@ -498,11 +500,11 @@ function SettingsPage() {
                   render={({ field }) => (
                     <FormItem>
                       <label className="block text-sm font-medium text-gray-700">
-                        Số điện thoại
+                        {t.dashboardExtra.phone}
                       </label>
                       <FormControl>
                         <Input
-                          placeholder="+84 345226268"
+                          placeholder="+84 9xx xxx xxx"
                           className="border border-gray-200"
                           disabled={isUpdatingUser || isLoadingUser}
                           {...field}
@@ -520,11 +522,11 @@ function SettingsPage() {
                   render={({ field }) => (
                     <FormItem className="md:col-span-2">
                       <label className="block text-sm font-medium text-gray-700">
-                        Kỹ năng/Nghề nghiệp
+                        {t.dashboardExtra.skills}
                       </label>
                       <FormControl>
                         <Input
-                          placeholder="Application Developer"
+                          placeholder="AI Learner / Developer"
                           className="border border-gray-200"
                           disabled={isUpdatingUser || isLoadingUser}
                           {...field}
@@ -543,12 +545,12 @@ function SettingsPage() {
                 render={({ field }) => (
                   <FormItem>
                     <label className="block text-sm font-medium text-gray-700">
-                      Giới thiệu
+                      {t.dashboardExtra.bio}
                     </label>
                     <FormControl>
                       <Textarea
                         className="border border-gray-200"
-                        placeholder="Nhập giới thiệu về bản thân..."
+                        placeholder={t.dashboardExtra.bioPlaceholder}
                         rows={4}
                         disabled={isUpdatingUser || isLoadingUser}
                         {...field}
@@ -568,10 +570,10 @@ function SettingsPage() {
                   {isUpdatingUser ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Đang lưu...
+                      {t.dashboardExtra.saving}
                     </>
                   ) : (
-                    "Lưu thay đổi"
+                    t.dashboardExtra.saveChanges
                   )}
                 </Button>
               </div>

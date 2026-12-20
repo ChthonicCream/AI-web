@@ -1,8 +1,16 @@
 import React from "react";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import CourseDetailClient from "./CourseDetailClient";
 
 const SITE_URL = "https://ai-hub.ap.vn";
+
+function stripHtmlTags(input: string | null | undefined): string {
+  return String(input || "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 async function fetchCourse(slug: string) {
   const apiBase = (
@@ -34,7 +42,7 @@ export async function generateMetadata({
   }
   const title = course.title || "AI Study Hub Course";
   const description =
-    course.shortDescription ||
+    stripHtmlTags(course.shortDescription) ||
     "Interactive AI & programming course with quizzes and hands-on browser labs.";
   const imageUrl = course.thumbnail
     ? course.thumbnail.startsWith("http")
@@ -69,43 +77,56 @@ export default async function CourseDetailPage({
   const { id } = await params;
   const course = await fetchCourse(id);
 
-  const jsonLd = course
-    ? {
-        "@context": "https://schema.org",
-        "@type": "Course",
-        name: course.title,
-        description: course.shortDescription || course.title,
-        url: `${SITE_URL}/course/${course.slug || id}`,
-        inLanguage:
-          course.language === "en"
-            ? "en"
-            : course.language === "bilingual"
-              ? ["vi", "en"]
-              : "vi",
-        provider: {
-          "@type": "Organization",
-          name: "AI Study Hub",
-          url: SITE_URL,
-        },
-        offers: {
-          "@type": "Offer",
-          price: course.isFree
-            ? 0
-            : Number(course.discountedPrice ?? course.regularPrice ?? 0),
-          priceCurrency: "VND",
-          availability: "https://schema.org/InStock",
-        },
-        ...(course.ratingCnt > 0
-          ? {
-              aggregateRating: {
-                "@type": "AggregateRating",
-                ratingValue: Number(course.ratingAvg || 5),
-                ratingCount: Number(course.ratingCnt),
-              },
-            }
-          : {}),
-      }
-    : null;
+  if (!course) {
+    notFound();
+  }
+
+  const cleanDescription =
+    stripHtmlTags(course.shortDescription) || course.title;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Course",
+    name: course.title,
+    description: cleanDescription,
+    url: `${SITE_URL}/course/${course.slug || id}`,
+    inLanguage:
+      course.language === "en"
+        ? "en"
+        : course.language === "bilingual"
+          ? ["vi", "en"]
+          : "vi",
+    provider: {
+      "@type": "Organization",
+      name: "AI Study Hub",
+      url: SITE_URL,
+    },
+    hasCourseInstance: [
+      {
+        "@type": "CourseInstance",
+        courseMode: "online",
+        courseWorkload: "PT3H",
+      },
+    ],
+    offers: {
+      "@type": "Offer",
+      category: course.isFree ? "Free" : "Paid",
+      price: course.isFree
+        ? 0
+        : Number(course.discountedPrice ?? course.regularPrice ?? 0),
+      priceCurrency: "VND",
+      availability: "https://schema.org/InStock",
+    },
+    ...(course.ratingCnt > 0
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: Number(course.ratingAvg || 5),
+            ratingCount: Number(course.ratingCnt),
+          },
+        }
+      : {}),
+  };
 
   return (
     <>

@@ -13,17 +13,19 @@ import { MoneyRecive, Profile2User } from "iconsax-react";
 import { Book } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import ChartRevenue from "@/components/dashboard/ChartRevenue";
+import { useT } from "@/lib/i18n/dictionary";
 
 function DashboardPage() {
+  const { t } = useT();
   const { isTeacher, user } = useAuthStore();
   const { data: learnerProfileData, isLoading: isLoadingStudent } = useStudent(user?.id || "", !isTeacher);
-  const { data: teacherData, isLoading: isLoadingTeacher } = useTeacher(user?.id || "", isTeacher);
+  const { data: teacherData, isLoading: isLoadingTeacher } = useTeacher(user?.id || "", Boolean(isTeacher));
 
   return (
     <>
       <div className="bg-white shadow h-max rounded-2xl">
         <div className="p-4 border-b border-gray-200">
-          <h2 className="text-xl font-semibold mb-6">Tổng quan</h2>
+          <h2 className="text-xl font-semibold mb-6">{t.dashboard.overview}</h2>
         </div>
 
         {/* Statistics Cards */}
@@ -53,7 +55,7 @@ function DashboardPage() {
                 <h3 className="text-5xl font-bold text-red-500">
                   {teacherData?.data.totalStudents}
                 </h3>
-                <p className="mt-2 text-sm text-center">Tổng số học viên</p>
+                <p className="mt-2 text-sm text-center">{t.dashboard.studentsCount}</p>
               </CardContent>
             </Card>
 
@@ -66,7 +68,7 @@ function DashboardPage() {
                 <h3 className="text-5xl font-bold text-[#D14EA8]">
                   {teacherData?.data.totalCourses}
                 </h3>
-                <p className="mt-2 text-sm text-center">Tổng khóa học</p>
+                <p className="mt-2 text-sm text-center">{t.dashboard.coursesCount}</p>
               </CardContent>
             </Card>
 
@@ -82,7 +84,7 @@ function DashboardPage() {
                     : 0}
                 </div>
                 <p className="mt-2 text-sm text-center">
-                  Tổng thu nhập (VNĐ)
+                  {t.dashboardExtra.analytics} (VNĐ)
                 </p>
               </CardContent>
             </Card>
@@ -115,7 +117,7 @@ function DashboardPage() {
                 <h3 className="text-5xl font-bold text-blue-500">
                   {learnerProfileData?.data.totalCoursesEnrolled}
                 </h3>
-                <p className="mt-2 text-sm text-center">Khóa học đã đăng ký</p>
+                <p className="mt-2 text-sm text-center">{t.dashboardExtra.enrolledStat}</p>
               </CardContent>
             </Card>
 
@@ -128,7 +130,7 @@ function DashboardPage() {
                 <h3 className="text-5xl font-bold text-amber-500">
                   {learnerProfileData?.data.totalCoursesInProgress}
                 </h3>
-                <p className="mt-2 text-sm text-center">Khóa học Đang học</p>
+                <p className="mt-2 text-sm text-center">{t.dashboardExtra.inProgressStat}</p>
               </CardContent>
             </Card>
 
@@ -141,7 +143,7 @@ function DashboardPage() {
                 <h3 className="text-5xl font-bold text-green-500">
                   {learnerProfileData?.data.totalCoursesCompleted}
                 </h3>
-                <p className="mt-2 text-sm text-center">Khóa học Hoàn thành</p>
+                <p className="mt-2 text-sm text-center">{t.dashboardExtra.completedStat}</p>
               </CardContent>
             </Card>
               </>

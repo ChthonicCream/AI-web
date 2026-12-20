@@ -54,9 +54,9 @@ export default function CheckoutStepTwoDesktop({
               >
                 <div className="flex gap-4 items-center flex-1">
                   <img
-                    className="h-12 w-16 rounded-sm"
+                    className="aspect-video w-20 rounded-sm bg-slate-950 object-contain shrink-0"
                     src={transaction.product.thumbnail}
-                    alt=""
+                    alt={transaction?.product.title || ""}
                   />
                   <div className="text-sm text-primary-contrastText flex-1">
                     {transaction?.product.title}
@@ -96,7 +96,7 @@ export default function CheckoutStepTwoDesktop({
           </div>
           <div className="flex justify-between mt-4 gap-2">
             <span className="text-secondary">Tổng</span>
-            <span>{formatCurrency(totalPrice)}0đ</span>
+            <span>{formatCurrency(totalPrice)}đ</span>
           </div>
           <div className="flex justify-between mt-4 gap-2 border-b border-[#E4E4E7] pb-4">
             <span className="text-secondary">Giảm giá</span>

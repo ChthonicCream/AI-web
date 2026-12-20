@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { trackingAPI } from "@/api/endpoints/tracking.api";
 import { courseKeys } from "../course/useCourses";
 import toast from "react-hot-toast";
+import { getLocaleSync } from "@/lib/i18n/courseTitles";
 
 export const useTrackingQuiz = (courseId: string, lessonId: string) => {
   return useQuery({
@@ -34,23 +35,26 @@ export const usePracticeTracking = (courseId: string, lessonId: string) => {
 export const useCreateAttemptsQuiz = (courseId: string, lessonId: string) => {
   return useMutation({
     mutationFn: () => trackingAPI.createQuizAttempts(courseId, lessonId),
-    onSuccess: (data) => {
-      console.log(data);
-    },
   });
 };
 
 export const useSubmitQuiz = (courseId: string, lessonId: string, attemptId: string) => {
   const queryClient = useQueryClient();
-  
+
   return useMutation({
     mutationFn: (data: any) => trackingAPI.submitQuizAttempts(courseId, lessonId, attemptId, data),
     onSuccess: () => {
-      toast.success("Submit quiz thành công!");
-      
-      // Invalidate and refetch useModuleForUser
+      toast.success(
+        getLocaleSync() === "en"
+          ? "Quiz submitted successfully!"
+          : "Nộp bài kiểm tra thành công!",
+      );
+
       queryClient.invalidateQueries({
-        queryKey: courseKeys.modulesForUser(courseId)
+        queryKey: courseKeys.modulesForUser(courseId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["courseId", courseId, lessonId],
       });
     },
   });
@@ -60,7 +64,11 @@ export const useSubmitPracticeWriting = (courseId: string, lessonId: string) => 
   return useMutation({
     mutationFn: (data: any) => trackingAPI.submitPracticeWriting(courseId, lessonId, data),
     onSuccess: () => {
-      toast.success("Submit bài học thành công!");
+      toast.success(
+        getLocaleSync() === "en"
+          ? "Exercise submitted successfully!"
+          : "Nộp bài tập thành công!",
+      );
     },
   });
 };
@@ -69,7 +77,11 @@ export const useSubmitPracticeFile = (courseId: string, lessonId: string) => {
   return useMutation({
     mutationFn: (data: any) => trackingAPI.submitPracticeFile(courseId, lessonId, data),
     onSuccess: () => {
-      toast.success("Submit bài học thành công!");
+      toast.success(
+        getLocaleSync() === "en"
+          ? "Exercise submitted successfully!"
+          : "Nộp bài tập thành công!",
+      );
     },
   });
 };

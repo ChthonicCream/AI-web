@@ -475,11 +475,23 @@ export class TrackingController {
       .split(/[^\p{L}\p{N}]+/u)
       .filter((w) => w.length >= 2);
 
+    const extractLangSection = (html: string | null | undefined): string => {
+      const raw = html || "";
+      if (locale === "en" && raw.includes("lang-en")) {
+        const match = raw.match(/<div[^>]*class=["'][^"']*lang-en[^"']*["'][^>]*>([\s\S]*?)<\/div>\s*$/i);
+        if (match?.[1]) return match[1];
+        const idx = raw.indexOf("lang-en");
+        if (idx >= 0) return raw.slice(idx);
+      }
+      return raw;
+    };
+
     const ranked = modules
       .flatMap((m) =>
         m.lessons.map((l) => {
+          const lessonHtml = extractLangSection(l.htmlContent);
           const plain = stripHtml(
-            `${l.title} ${l.shortDescription} ${l.description} ${l.htmlContent || ""}`,
+            `${l.title} ${l.shortDescription} ${l.description} ${lessonHtml}`,
           );
           const lower = plain.toLowerCase();
           let score = l.id === body?.lessonId ? 6 : 0;
@@ -487,13 +499,14 @@ export class TrackingController {
             if (lower.includes(t)) score += 1;
             if (l.title.toLowerCase().includes(t)) score += 2;
           }
+          const bodyOnly = stripHtml(lessonHtml) || plain;
           const snippet =
-            plain.slice(0, 420) + (plain.length > 420 ? "..." : "");
+            bodyOnly.slice(0, 420) + (bodyOnly.length > 420 ? "..." : "");
           return {
             lessonId: l.id,
             title: l.title,
             moduleTitle: m.title,
-            plain,
+            plain: bodyOnly,
             snippet,
             score,
           };

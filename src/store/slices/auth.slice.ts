@@ -6,6 +6,8 @@ interface AuthState {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
+  _hasHydrated: boolean;
+  setHasHydrated: (value: boolean) => void;
   setAuth: (user: User, token: string) => void;
   setUserDraft: (user: User, token: string) => void;
   logout: () => void;
@@ -19,6 +21,9 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       token: null,
       isAuthenticated: false,
+      isTeacher: false,
+      _hasHydrated: false,
+      setHasHydrated: (value) => set({ _hasHydrated: value }),
       setAuth: (user, token) =>
         set({
           user,
@@ -29,7 +34,13 @@ export const useAuthStore = create<AuthState>()(
       setUserDraft: (user, token) =>
         set({ user, token, isAuthenticated: !!token }),
 
-      logout: () => set({ user: null, token: null, isAuthenticated: false }),
+      logout: () =>
+        set({
+          user: null,
+          token: null,
+          isAuthenticated: false,
+          isTeacher: false,
+        }),
 
       updateUser: (data) =>
         set((state) => ({
@@ -48,6 +59,7 @@ export const useAuthStore = create<AuthState>()(
         if (state && state.token) {
           state.isAuthenticated = true;
         }
+        state?.setHasHydrated(true);
       },
     },
   ),

@@ -23,10 +23,11 @@ export const courseKeys = {
   instructor: (courseId: string) => [...courseKeys.all, "instructor", courseId] as const,
 };
 
-export const useCourses = (filters?: CourseFilters) => {
+export const useCourses = (filters?: CourseFilters, enabled = true) => {
   return useQuery({
     queryKey: courseKeys.list(filters),
     queryFn: () => courseAPI.getCourses(filters),
+    enabled,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 };
@@ -59,7 +60,7 @@ export const useCourseBySlug = (slug: string) => {
 };
 
 export const useEnrollmentsCheck = (id: string) => {
-  const { isAuthenticated } = useAuthStore.getState();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
   return useQuery({
     queryKey: courseKeys.enrollmentCheck(id),
@@ -71,7 +72,7 @@ export const useEnrollmentsCheck = (id: string) => {
 
 export const useCourseCMSBySlug = (slug: string) => {
   return useQuery({
-    queryKey: courseKeys.detail(slug),
+    queryKey: [...courseKeys.detail(slug), "cms"],
     queryFn: () => courseAPI.getCourseCMSBySlug(slug),
     enabled: !!slug,
     staleTime: 5 * 60 * 1000,
@@ -98,7 +99,7 @@ export const useFAQs = (courseId: string) => {
 
 export const useFAQUser = (courseId: string) => {
   return useQuery({
-    queryKey: courseKeys.faqs(courseId),
+    queryKey: courseKeys.faqsUser(courseId),
     queryFn: () => courseAPI.getFAQsUser(courseId),
     enabled: !!courseId,
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -152,7 +153,7 @@ export const useReviewSummary = (courseId: string) => {
 
 export const useInstructorProfile = (userId: string) => {
   return useQuery({
-    queryKey: courseKeys.review(userId),
+    queryKey: courseKeys.instructor(userId),
     queryFn: () => instructorAPI.getInstructorProfile(userId),
     enabled: !!userId,
     staleTime: 5 * 60 * 1000, // 5 minutes

@@ -21,6 +21,11 @@ import { useGetLessonById } from "@/hooks/queries/course/useLessonCourse";
 import Image from "next/image";
 import AIHelperModal from "@/app/lesson/ModalChatbot";
 import { Sparkles } from "lucide-react";
+import api from "@/api/api";
+import { useAuthStore } from "@/store/slices/auth.slice";
+import { useT } from "@/lib/i18n/dictionary";
+import { localizeCourseTitle } from "@/lib/i18n/courseTitles";
+import Link from "next/link";
 
 // Interface compatible with LessonSidebar
 interface SidebarLesson {
@@ -53,6 +58,9 @@ interface ExtendedLesson extends SidebarLesson {
 
 export function LessonClient() {
   const isQuizStarted = useQuizStore((state) => state.isQuizStarted);
+  const { t, locale } = useT();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const [completedIds, setCompletedIds] = useState<string[]>([]);
 
   const searchParams = useSearchParams();
   const slug = searchParams.get("course");
@@ -67,13 +75,27 @@ export function LessonClient() {
     if (paramLessonId) setActiveLessonId(paramLessonId);
   }, [paramModuleId, paramLessonId]);
 
-  const { data: courseDetail } = useCourseBySlug(slug as string);
-  const { data: moduleData } = useModuleForUser(courseDetail?.id || "");
+  const { data: courseDetail, isError: courseError } = useCourseBySlug(slug as string);
+  const { data: moduleData, isError: moduleError } = useModuleForUser(courseDetail?.id || "");
   const { data: initValue } = useGetLessonById(
     courseDetail?.id as string,
     activeModuleId,
     activeLessonId,
   );
+
+  useEffect(() => {
+    if (!isAuthenticated || !courseDetail?.id) return;
+    api
+      .get(`/courses/${courseDetail.id}/progress`)
+      .then((res) => {
+        if (Array.isArray(res.data?.completedLessonIds)) {
+          setCompletedIds(res.data.completedLessonIds);
+        }
+      })
+      .catch(() => {
+        // ignore optional progress fetch error
+      });
+  }, [isAuthenticated, courseDetail?.id]);
 
   const [sections, setSections] = useState<SidebarSection[]>([]);
   const [lessonsData, setLessonsData] = useState<ExtendedLesson[]>([]); // Store extended lesson data
@@ -134,7 +156,7 @@ export function LessonClient() {
                 attachmentUrl: lesson.attachmentUrl,
                 sampleImageUrl: lesson?.sampleImageUrl,
                 active: false,
-                isCompleted: lesson?.isCompleted,
+                isCompleted: Boolean(lesson?.isCompleted || completedIds.includes(lesson.id)),
               };
 
               allLessonsData.push(extendedLesson);
@@ -146,16 +168,17 @@ export function LessonClient() {
                 duration: formatDuration(lesson.duration),
                 type: mapLessonType(lesson.type),
                 active: false,
-                isCompleted: lesson?.isCompleted,
+                isCompleted: Boolean(lesson?.isCompleted || completedIds.includes(lesson.id)),
               };
             });
 
+          const doneCount = publishedLessons.filter((l: any) => l.isCompleted).length;
           return {
             id: module.id,
             title: module.title,
-            expanded: module.id === paramModuleId, // Expand section if it matches URL moduleId
+            expanded: module.id === paramModuleId,
             lessons: publishedLessons,
-            progress: `0/${publishedLessons.length}`,
+            progress: `${doneCount}/${publishedLessons.length}`,
           };
         });
 
@@ -202,7 +225,27 @@ export function LessonClient() {
         }
       }
     }
-  }, [moduleData, paramModuleId, paramLessonId]);
+  }, [moduleData, paramModuleId, paramLessonId, completedIds]);
+
+  const handleProgressUpdate = (summary: {
+    completedLessonIds: string[];
+  }) => {
+    setCompletedIds(summary.completedLessonIds || []);
+    setSections((prev) =>
+      prev.map((sec) => {
+        const updatedLessons = sec.lessons.map((l) => ({
+          ...l,
+          isCompleted: (summary.completedLessonIds || []).includes(l.id),
+        }));
+        const done = updatedLessons.filter((l) => l.isCompleted).length;
+        return {
+          ...sec,
+          lessons: updatedLessons,
+          progress: `${done}/${updatedLessons.length}`,
+        };
+      }),
+    );
+  };
 
   // Handle responsive sidebar visibility
   useEffect(() => {
@@ -291,7 +334,13 @@ export function LessonClient() {
           <DocumentLesson
             data={initValue}
             courseId={courseDetail?.id}
-            courseTitle={courseDetail?.title}
+            courseTitle={localizeCourseTitle(
+              courseDetail?.slug,
+              courseDetail?.title,
+              locale,
+            )}
+            completedLessonIds={completedIds}
+            onProgressUpdate={handleProgressUpdate}
           />
         );
       case "quiz":
@@ -305,13 +354,49 @@ export function LessonClient() {
     }
   };
 
-  if (!courseDetail || !currentLesson) {
+  if (courseError || moduleError) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-lg">Đang tải...</div>
+      <div className="flex flex-col items-center justify-center min-h-screen gap-4 px-4 text-center">
+        <div className="text-lg font-medium text-red-600">
+          {t.lessonExtra.noCourseError}
+        </div>
+        <Link
+          href={slug ? `/course/${slug}` : "/course"}
+          className="text-sm font-semibold text-primary-main hover:underline"
+        >
+          {t.lessonExtra.backToCourse}
+        </Link>
       </div>
     );
   }
+
+  if (moduleData?.data && sections.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen gap-4 px-4 text-center">
+        <div className="text-lg text-gray-600">{t.lessonExtra.emptyCourse}</div>
+        <Link
+          href={slug ? `/course/${slug}` : "/course"}
+          className="text-sm font-semibold text-primary-main hover:underline"
+        >
+          {t.lessonExtra.backToCourse}
+        </Link>
+      </div>
+    );
+  }
+
+  if (!courseDetail || !currentLesson) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-lg">{t.lessonExtra.loading}</div>
+      </div>
+    );
+  }
+
+  const displayCourseTitle = localizeCourseTitle(
+    courseDetail?.slug,
+    courseDetail?.title,
+    locale,
+  );
 
   return (
     <div className="flex relative">
@@ -369,7 +454,7 @@ export function LessonClient() {
               )}
             </button>
             <h1 className="text-lg font-medium truncate">
-              {courseDetail?.title}
+              {displayCourseTitle}
             </h1>
           </div>
           {/*<div className="flex items-center gap-6 mt-2 md:mt-0">*/}

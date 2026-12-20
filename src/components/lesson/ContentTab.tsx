@@ -16,6 +16,7 @@ import {
 import toast from "react-hot-toast";
 import he from "he";
 import { DIFFICULTY_LEVEL } from "@/api/utils/course";
+import { useT } from "@/lib/i18n/dictionary";
 
 export interface ContentTabProps {
   courseTitle: string;
@@ -27,6 +28,7 @@ export interface ContentTabProps {
 
 export default function ContentTab(props: ContentTabProps) {
   const { courseTitle, currentLesson, lessonId, courseId, dataLesson } = props;
+  const { t, locale } = useT();
   const [newNote, setNewNote] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingContent, setEditingContent] = useState("");
@@ -245,8 +247,8 @@ export default function ContentTab(props: ContentTabProps) {
 
     return noteData.map((note) => ({
       id: note.id,
-      section: currentLesson?.title || "Không xác định",
-      sub: currentLesson?.title || "Không xác định",
+      section: currentLesson?.title || "AI Study Hub",
+      sub: currentLesson?.title || "AI Study Hub",
       content: note.content,
       timestamp: note.timestampSec,
       createdAt: note.createdAt,
@@ -254,38 +256,35 @@ export default function ContentTab(props: ContentTabProps) {
     }));
   }, [noteData, currentLesson?.title]);
 
-  // Thêm ghi chú mới
   const handleAddNote = async () => {
     if (!newNote.trim()) {
-      toast.error("Vui lòng nhập nội dung ghi chú!");
+      toast.error(t.lessonExtra.notePlaceholder);
       return;
     }
 
     try {
       await createNoteMutation.mutateAsync({
-        timestampSec: 1243,
+        timestampSec: 0,
         content: newNote.trim(),
       });
       setNewNote("");
-      toast.success("Tạo ghi chú thành công!");
-    } catch (error) {
-      console.error("Error creating note:", error);
-      toast.error("Lỗi khi tạo ghi chú!");
+      toast.success(t.lessonExtra.noteCreatedToast);
+    } catch {
+      toast.error(t.dashboardExtra.loadError);
     }
   };
 
   const handleDeleteNote = async (id: string) => {
-    if (!confirm("Bạn có chắc chắn muốn xóa ghi chú này không?")) {
+    if (!confirm(t.lessonExtra.confirmDeleteNote)) {
       return;
     }
 
     setDeletingId(id);
     try {
       await deleteNoteMutation.mutateAsync(id);
-      toast.success("Xóa ghi chú thành công!");
-    } catch (error) {
-      console.error("Error deleting note:", error);
-      toast.error("Lỗi khi xóa ghi chú!");
+      toast.success(t.lessonExtra.noteDeletedToast);
+    } catch {
+      toast.error(t.dashboardExtra.loadError);
     } finally {
       setDeletingId(null);
     }
@@ -298,7 +297,7 @@ export default function ContentTab(props: ContentTabProps) {
 
   const handleSaveEdit = async (id: string) => {
     if (!editingContent.trim()) {
-      toast.error("Vui lòng nhập nội dung ghi chú!");
+      toast.error(t.lessonExtra.notePlaceholder);
       return;
     }
 
@@ -309,10 +308,9 @@ export default function ContentTab(props: ContentTabProps) {
       });
       setEditingId(null);
       setEditingContent("");
-      toast.success("Cập nhật ghi chú thành công!");
-    } catch (error) {
-      console.error("Error updating note:", error);
-      toast.error("Lỗi khi cập nhật ghi chú!");
+      toast.success(t.lessonExtra.noteUpdatedToast);
+    } catch {
+      toast.error(t.dashboardExtra.loadError);
     }
   };
 
@@ -329,7 +327,7 @@ export default function ContentTab(props: ContentTabProps) {
             <p
               className="text-secondary mb-3"
               dangerouslySetInnerHTML={{
-                __html: he.decode(currentLesson?.shortDescription),
+                __html: he.decode(currentLesson?.shortDescription || ""),
               }}
             />
             <div className="flex gap-2 items-center mb-3">
@@ -394,7 +392,7 @@ export default function ContentTab(props: ContentTabProps) {
               <div className="flex items-center gap-2 relative">
                 <input
                   className="flex-1 px-4 py-3 border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-200"
-                  placeholder="Tạo mới ghi chú"
+                  placeholder={t.lessonExtra.notePlaceholder}
                   value={newNote}
                   onChange={(e) => setNewNote(e.target.value)}
                   onKeyDown={(e) => {
@@ -407,7 +405,7 @@ export default function ContentTab(props: ContentTabProps) {
                   className="bg-[#637381] cursor-pointer absolute right-2 text-white rounded-lg p-1 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed"
                   onClick={handleAddNote}
                   disabled={createNoteMutation.isPending}
-                  aria-label="Thêm ghi chú"
+                  aria-label={t.lessonExtra.addNote}
                 >
                   {createNoteMutation.isPending ? (
                     <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
@@ -417,11 +415,10 @@ export default function ContentTab(props: ContentTabProps) {
                 </button>
               </div>
             </div>
-            {/* Danh sách ghi chú */}
             <div className="space-y-6">
               {notes.length === 0 && (
                 <div className="text-gray-400 text-center py-8">
-                  Chưa có ghi chú nào.
+                  {t.lessonExtra.noNotes}
                 </div>
               )}
               {notes.map((note) => (
@@ -449,8 +446,8 @@ export default function ContentTab(props: ContentTabProps) {
                           updateNoteMutation.isPending ||
                           createNoteMutation.isPending
                         }
-                        aria-label="Sửa ghi chú"
-                        className="disabled:opacity-50 disabled:cursor-not-allowed"
+                        aria-label={t.lessonExtra.editNote}
+                        className="disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                       >
                         <IconEditLesson />
                       </button>
@@ -461,8 +458,8 @@ export default function ContentTab(props: ContentTabProps) {
                           updateNoteMutation.isPending ||
                           createNoteMutation.isPending
                         }
-                        aria-label="Xóa ghi chú"
-                        className="disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
+                        aria-label={t.lessonExtra.deleteNote}
+                        className="disabled:opacity-50 disabled:cursor-not-allowed flex items-center cursor-pointer"
                       >
                         {deletingId === note.id ? (
                           <div className="w-4 h-4 border-2 border-gray-300 border-t-red-500 rounded-full animate-spin"></div>
@@ -482,24 +479,26 @@ export default function ContentTab(props: ContentTabProps) {
                       />
                       <div className="flex gap-2">
                         <button
-                          className="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                           onClick={() => handleSaveEdit(note.id)}
                           disabled={
                             updateNoteMutation.isPending ||
                             createNoteMutation.isPending
                           }
                         >
-                          {updateNoteMutation.isPending ? "Đang lưu..." : "Lưu"}
+                          {updateNoteMutation.isPending
+                            ? t.dashboardExtra.saving
+                            : t.lessonExtra.saveNote}
                         </button>
                         <button
-                          className="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                           onClick={handleCancelEdit}
                           disabled={
                             updateNoteMutation.isPending ||
                             createNoteMutation.isPending
                           }
                         >
-                          Huỷ
+                          {t.lessonExtra.cancel}
                         </button>
                       </div>
                     </div>
@@ -508,14 +507,13 @@ export default function ContentTab(props: ContentTabProps) {
                       {note.content}
                       {note.createdAt && (
                         <div className="text-xs text-gray-400 mt-2">
-                          Tạo: {formatToVietnameseMonthYear(note.createdAt)}
-                          {note.updatedAt !== note.createdAt && (
-                            <span>
-                              {" "}
-                              • Cập nhật:{" "}
-                              {formatToVietnameseMonthYear(note.updatedAt)}
-                            </span>
-                          )}
+                          {t.lessonExtra.createdPrefix}:{" "}
+                          {locale === "en"
+                            ? new Date(note.createdAt).toLocaleDateString("en-US", {
+                                month: "short",
+                                year: "numeric",
+                              })
+                            : formatToVietnameseMonthYear(note.createdAt)}
                         </div>
                       )}
                     </div>
@@ -567,36 +565,26 @@ export default function ContentTab(props: ContentTabProps) {
   return (
     <div className="p-4 md:p-6 bg-white">
       <Tabs defaultValue="notes" className="w-full">
-        <TabsList className="mb-2">
-          {/*<TabsTrigger value="overview">Tổng quan</TabsTrigger>*/}
-          {dataLesson?.type === "VIDEO" && (
-            <TabsTrigger value="notes">Ghi chú</TabsTrigger>
-          )}
-          {dataLesson?.type === "VIDEO" && (
-            <TabsTrigger value="download">Tải xuống</TabsTrigger>
-          )}
-        </TabsList>
-        {/*<TabsContent*/}
-        {/*  value="overview"*/}
-        {/*  className="mt-4 md:mt-6 text-sm md:text-base"*/}
-        {/*>*/}
-        {/*  <h2 className="text-xl md:text-2xl font-bold mb-4 md:mb-6">*/}
-        {/*    {courseTitle}*/}
-        {/*  </h2>*/}
-        {/*  {renderContentTab("overview")}*/}
-        {/*</TabsContent>*/}
+        {dataLesson?.type === "VIDEO" && (
+          <TabsList className="mb-2">
+            <TabsTrigger value="notes">{t.lessonExtra.notesTab}</TabsTrigger>
+            <TabsTrigger value="download">{t.lessonExtra.downloadsTab}</TabsTrigger>
+          </TabsList>
+        )}
         <TabsContent
           value="notes"
           className="mt-4 md:mt-6 text-sm md:text-base"
         >
           {renderContentTab("notes")}
         </TabsContent>
-        <TabsContent
-          value="download"
-          className="mt-4 md:mt-6 text-sm md:text-base"
-        >
-          {renderContentTab("download")}
-        </TabsContent>
+        {dataLesson?.type === "VIDEO" && (
+          <TabsContent
+            value="download"
+            className="mt-4 md:mt-6 text-sm md:text-base"
+          >
+            {renderContentTab("download")}
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );

@@ -1,30 +1,20 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-// import { Button } from "@/components/ui/button";
-// import { Eye } from "iconsax-react";
 import dayjs from "dayjs";
 import { useGetOrders } from "@/hooks/queries/order/useOrder";
 import { formatCurrency } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
 import { Pagination } from "antd";
-
-// interface PurchaseOrder {
-//   id: string;
-//   courseName: string;
-//   purchaseDate: string;
-//   price: string;
-//   status: "Thành công" | "Đang xử lý" | "Đang chờ" | "Đã hủy";
-// }
+import { useT } from "@/lib/i18n/dictionary";
 
 function PurchaseHistoryPage() {
   const { data, isLoading, error } = useGetOrders();
+  const { t } = useT();
 
-  // Frontend pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  // Reset to first page when data changes
   useEffect(() => {
     setCurrentPage(1);
   }, [data]);
@@ -33,42 +23,23 @@ function PurchaseHistoryPage() {
   const paginatedData = useMemo(() => {
     if (!data || data.length === 0) return [];
     const startIndex = (currentPage - 1) * pageSize;
-    const endIndex = startIndex + pageSize;
-    return data.slice(startIndex, endIndex);
+    return data.slice(startIndex, startIndex + pageSize);
   }, [data, currentPage, pageSize]);
-
-  // const totalPrice = (orderDetail: OrderPayment) => {
-  //   return orderDetail?.items?.reduce((total, item) => {
-  //     return (
-  //       total + (item?.discountedPrice * item?.quantity || 0)
-  //     );
-  //   }, 0);
-  // }
-  //
-  // console.log("data---", totalPrice);
-  //
-  // const handleEdit = (orderId: string) => {
-  //   console.log("Edit order:", orderId);
-  // };
-
-  // const handleDelete = (orderId: string) => {
-  //   console.log("Delete order:", orderId);
-  // };
 
   const renderNameStatusBadge = useCallback(
     (status: "pending" | "completed" | "failed") => {
       switch (status) {
         case "completed":
-          return "Thành công";
+          return t.dashboardExtra.statusSuccess;
         case "pending":
-          return "Đang chờ";
+          return t.dashboardExtra.statusPending;
         case "failed":
-          return "Thất bại";
+          return t.dashboardExtra.statusFailed;
         default:
-          return;
+          return status;
       }
     },
-    [],
+    [t.dashboardExtra],
   );
 
   const renderStatusBadge = (status: "pending" | "completed" | "failed") => {
@@ -80,7 +51,7 @@ function PurchaseHistoryPage() {
 
     return (
       <span
-        className={`inline-flex items-center px-3 py-1 rounded-lg text-sm font-medium ${statusConfig[status]}`}
+        className={`inline-flex items-center px-3 py-1 rounded-lg text-sm font-medium whitespace-nowrap ${statusConfig[status] || "bg-gray-100 text-gray-800"}`}
       >
         {renderNameStatusBadge(status)}
       </span>
@@ -88,119 +59,96 @@ function PurchaseHistoryPage() {
   };
 
   return (
-    <div className="bg-white shadow h-max p-6 rounded-2xl">
-      <h2 className="text-2xl font-semibold mb-6">Lịch sử mua hàng</h2>
+    <div className="bg-white shadow h-max p-4 sm:p-6 rounded-2xl min-w-0 max-w-full overflow-hidden">
+      <h2 className="text-2xl font-semibold mb-6">
+        {t.dashboardExtra.purchaseTitle}
+      </h2>
 
       {isLoading && (
         <div className="flex items-center justify-center py-10">
           <Loader2 className="animate-spin text-gray-400" />
           <span className="ml-2 text-gray-500">
-            Đang tải lịch sử mua hàng...
+            {t.dashboardExtra.purchaseLoading}
           </span>
         </div>
       )}
 
-      {error && (
+      {!isLoading && error && (
         <div className="text-center py-10 text-red-500">
-          Không thể tải dữ liệu.
+          {t.dashboardExtra.loadError}
         </div>
       )}
 
-      <div className="overflow-x-auto">
-        <table className="w-full">
+      <div className="w-full overflow-x-auto">
+        <table className="w-full min-w-[540px]">
           <thead>
             <tr className="border-b border-gray-200">
               <th className="text-left py-4 px-2 text-gray-600 font-medium">
                 ID
               </th>
               <th className="text-left py-4 px-2 text-gray-600 font-medium">
-                Khóa học
+                {t.dashboardExtra.courseCol}
               </th>
-              <th className="text-left py-4 px-2 text-gray-600 font-medium">
-                Ngày
+              <th className="text-left py-4 px-2 text-gray-600 font-medium whitespace-nowrap">
+                {t.dashboardExtra.dateCol}
               </th>
-              <th className="text-left py-4 px-2 text-gray-600 font-medium">
-                Giá
+              <th className="text-left py-4 px-2 text-gray-600 font-medium whitespace-nowrap">
+                {t.dashboardExtra.priceCol}
               </th>
-              <th className="text-center py-4 px-2 text-gray-600 font-medium">
-                Hành động
+              <th className="text-center py-4 px-2 text-gray-600 font-medium whitespace-nowrap">
+                {t.dashboardExtra.statusCol}
               </th>
-              <th className="text-right py-4 px-2"></th>
             </tr>
           </thead>
           <tbody>
-            {paginatedData?.map((order) => (
+            {paginatedData.map((order) => (
               <tr key={order.id} className="border-b border-gray-100">
-                <td className="py-6 px-2">
+                <td className="py-5 px-2 whitespace-nowrap">
                   <span className="text-gray-900 font-medium">
                     #{order.id.split("-")[0]}
                   </span>
                 </td>
-                <td className="py-6 px-2">
+                <td className="py-5 px-2">
                   {order.items.map((item, index) => (
                     <div key={index} className="text-gray-900 font-medium">
                       {index + 1}: {item?.product?.title}
                     </div>
                   ))}
                 </td>
-                <td className="py-6 px-2">
-                  <div>
-                    <div className="text-gray-900">
-                      {dayjs(order?.createdAt, "YYYY-MM-DDTHH:mm:ssZ").format(
-                        "DD/MM/YYYY",
-                      )}
-                    </div>
-                    <div className="text-sm text-gray-500">
-                      {dayjs(order?.createdAt, "YYYY-MM-DDTHH:mm:ssZ").format(
-                        "HH:mm",
-                      )}
-                    </div>
+                <td className="py-5 px-2 whitespace-nowrap">
+                  <div className="text-gray-900">
+                    {dayjs(order?.createdAt, "YYYY-MM-DDTHH:mm:ssZ").format(
+                      "DD/MM/YYYY",
+                    )}
+                  </div>
+                  <div className="text-sm text-gray-500">
+                    {dayjs(order?.createdAt, "YYYY-MM-DDTHH:mm:ssZ").format(
+                      "HH:mm",
+                    )}
                   </div>
                 </td>
-                <td className="py-6 px-2">
+                <td className="py-5 px-2 whitespace-nowrap">
                   <span className="text-gray-900 font-medium">
                     {formatCurrency(order?.payment?.amount)}đ
                   </span>
                 </td>
-                <td className="py-6 px-2 text-center">
+                <td className="py-5 px-2 text-center">
                   {renderStatusBadge(order?.payment?.status)}
                 </td>
-                {/*<td className="py-6 px-2">*/}
-                {/*  <div className="flex items-center justify-end gap-2">*/}
-                {/*    /!*<Button*!/*/}
-                {/*    /!*  variant="ghost"*!/*/}
-                {/*    /!*  size="sm"*!/*/}
-                {/*    /!*  onClick={() => handleEdit(order.id)}*!/*/}
-                {/*    /!*  className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"*!/*/}
-                {/*    /!*>*!/*/}
-                {/*    /!*  <Eye size="20" color="#2F57EF" />*!/*/}
-                {/*    /!*</Button>*!/*/}
-                {/*    /!*<Button*!/*/}
-                {/*    /!*  variant="ghost"*!/*/}
-                {/*    /!*  size="sm"*!/*/}
-                {/*    /!*  onClick={() => handleDelete(order.id)}*!/*/}
-                {/*    /!*  className="text-red-600 hover:text-red-700 hover:bg-red-50"*!/*/}
-                {/*    /!*>*!/*/}
-                {/*    /!*  <Trash size={20} color="#F44336" />*!/*/}
-                {/*    /!*</Button>*!/*/}
-                {/*  </div>*/}
-                {/*</td>*/}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      {/* Empty State */}
-      {data?.length === 0 && (
+      {!isLoading && (!data || data.length === 0) && (
         <div className="text-center py-12">
-          <p className="text-gray-500">Bạn chưa đăng ký khóa học nào.</p>
+          <p className="text-gray-500">{t.dashboardExtra.purchaseEmpty}</p>
         </div>
       )}
 
-      {/* Pagination */}
       {totalItems > 0 && (
-        <div className="mt-6 flex justify-end">
+        <div className="mt-6 flex justify-end overflow-x-auto">
           <Pagination
             total={totalItems}
             current={currentPage}
@@ -211,7 +159,9 @@ function PurchaseHistoryPage() {
               setCurrentPage(page);
               setPageSize(size);
             }}
-            showTotal={(total, range) => `${range[0]}-${range[1]} của ${total}`}
+            showTotal={(total, range) =>
+              `${range[0]}-${range[1]} ${t.dashboardExtra.ofLabel} ${total}`
+            }
           />
         </div>
       )}
