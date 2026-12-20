@@ -15,6 +15,8 @@ import {
   CurrentUser,
   JwtAuthGuard,
   OptionalJwtAuthGuard,
+  Roles,
+  RolesGuard,
 } from "../../common/auth.guard";
 
 function getClientIp(req: any): string {
@@ -213,6 +215,13 @@ export class AuthController {
     },
   ) {
     return this.authService.changePassword(user.id, body);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("admin")
+  @Post("auth/admin/set-password")
+  adminSetPassword(@Body() body: { email: string; newPassword: string }) {
+    return this.authService.setPasswordByAdmin(body?.email, body?.newPassword);
   }
 
   @UseGuards(OptionalJwtAuthGuard)

@@ -861,6 +861,37 @@ export class AuthService implements OnModuleInit {
     return { ok: true };
   }
 
+  async setPasswordByAdmin(email: string, newPassword: string) {
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+    if (!normalizedEmail) {
+      throw new BadRequestException("Email is required");
+    }
+    if (!newPassword || newPassword.length < 10) {
+      throw new BadRequestException(
+        "New password must be at least 10 characters",
+      );
+    }
+    const user = await this.prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
+    if (!user) throw new NotFoundException("User not found");
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        passwordHash,
+        tokenVersion: { increment: 1 },
+        resetPasswordToken: null,
+        resetPasswordExpiresAt: null,
+      },
+    });
+    await this.prisma.refreshToken.deleteMany({
+      where: { userId: user.id },
+    });
+    return { ok: true, email: user.email, sessionsRevoked: true };
+  }
+
   async me(userId: string) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException("User not found");

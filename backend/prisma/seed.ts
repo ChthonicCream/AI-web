@@ -4,7 +4,10 @@ import * as bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 async function main() {
-  const adminPassword = await bcrypt.hash("Admin123!", 10);
+  const adminPassword = await bcrypt.hash(
+    process.env.SEED_ADMIN_PASSWORD || "Admin123!",
+    10,
+  );
   const studentPassword = await bcrypt.hash("Student123!", 10);
 
   const instructor = await prisma.user.upsert({
