@@ -179,7 +179,9 @@ export default function DashboardLayout({
           {/* Sidebar Navigation */}
           <div className="bg-white rounded-lg border border-gray-200 p-6">
             <div className="text-sm font-medium uppercase text-gray-500 mb-4">
-              {t.dashboard.welcome}{mounted && user?.fullName ? `, ${user.fullName}` : ""}
+              {mounted && user?.fullName
+                ? `${t.dashboard.welcome}, ${user.fullName}`
+                : t.dashboard.welcome}
             </div>
 
             <nav className="space-y-1">

@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import toast from "react-hot-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { CloseCircle, TickCircle } from "iconsax-react";
+import { useT } from "@/lib/i18n/dictionary";
 
 // Interface for tracking data
 interface FileSubmission {
@@ -54,6 +55,7 @@ export default function StepsExercise2({
   changeTab,
   dataTracking,
 }: IStepsExercise2Props) {
+  const { t, locale } = useT();
   const [fileData, setFileData] = useState<{
     fileUrl: string;
     fileName: string;
@@ -250,10 +252,19 @@ export default function StepsExercise2({
       case "download":
         return (
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <IconDownload />
-              <div className="text-[#1D7BF5]">File video.mp4</div>
-            </div>
+            {dataLesson?.attachmentUrl ? (
+              <a
+                href={dataLesson.attachmentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 mb-2 text-[#1D7BF5] hover:underline"
+              >
+                <IconDownload />
+                <span>{t.lessonExtra.downloadFile}</span>
+              </a>
+            ) : (
+              <p className="text-sm text-gray-500">{t.lessonExtra.noDownloads}</p>
+            )}
           </div>
         );
       default:
@@ -275,7 +286,7 @@ export default function StepsExercise2({
         <div className="text-xl font-bold">{dataLesson?.title}</div>
         <div className="flex gap-3">
           <div className="text-sm text-[#637381]">
-            Bạn cần ít nhất {dataLesson?.passingScore}% điểm để vượt qua.
+            {t.lesson.passingNote} {dataLesson?.passingScore ?? 70}{t.lesson.passingSuffix}
           </div>
         </div>
 
@@ -286,22 +297,24 @@ export default function StepsExercise2({
           >
             <div>
               <div className={`font-semibold text-lg`}>
-                Điểm lịch sử:{" "}
+                {locale === "en" ? "Previous Score" : "Điểm lịch sử"}:{" "}
                 <span className={`font-bold text-2xl ${scoreText}`}>
                   {currentSubmission.score ?? "--"}/100
                 </span>
                 <span className={`text-sm ml-2 ${scoreText}`}>
                   (
-                  {currentSubmission.score
+                  {typeof currentSubmission.score === "number"
                     ? `${currentSubmission.score}%`
-                    : "Chưa chấm"}
+                    : locale === "en"
+                      ? "Pending"
+                      : "Chưa chấm"}
                   )
                 </span>
               </div>
               <div className="text-xs text-gray-500 mt-1">
-                Thời gian nộp bài:{" "}
+                {t.lessonExtra.submittedAt}:{" "}
                 {new Date(currentSubmission.submittedAt).toLocaleString(
-                  "vi-VN",
+                  locale === "en" ? "en-US" : "vi-VN",
                 )}
               </div>
             </div>
@@ -320,7 +333,7 @@ export default function StepsExercise2({
                 />
               )}
               <div className="text-sm text-gray-600 bg-gray-100 px-3 py-2 rounded-xl">
-                Xem lịch sử
+                {locale === "en" ? "Submission History" : "Xem lịch sử"}
               </div>
             </div>
           </div>
@@ -329,8 +342,10 @@ export default function StepsExercise2({
         <div className="p-4 md:p-6 bg-white border border-gray-200 rounded-2xl mt-10">
           <Tabs defaultValue="content" className="w-full">
             <TabsList className="mb-2">
-              <TabsTrigger value="content">Nội dung</TabsTrigger>
-              <TabsTrigger value="download">Tải xuống</TabsTrigger>
+              <TabsTrigger value="content">{t.lessonExtra.contentTab}</TabsTrigger>
+              {dataLesson?.attachmentUrl && (
+                <TabsTrigger value="download">{t.lessonExtra.downloadsTab}</TabsTrigger>
+              )}
             </TabsList>
             <TabsContent
               value="content"
@@ -338,22 +353,32 @@ export default function StepsExercise2({
             >
               {renderContentTab("content")}
             </TabsContent>
-            <TabsContent
-              value="download"
-              className="mt-4 md:mt-6 text-sm md:text-base"
-            >
-              {renderContentTab("download")}
-            </TabsContent>
+            {dataLesson?.attachmentUrl && (
+              <TabsContent
+                value="download"
+                className="mt-4 md:mt-6 text-sm md:text-base"
+              >
+                {renderContentTab("download")}
+              </TabsContent>
+            )}
           </Tabs>
         </div>
 
         <div className="mt-6 bg-white border border-gray-200 rounded-2xl">
           <div className="p-6 border-b border-b-gray-200 text-lg font-semibold">
-            {isHistoryMode ? "Bài tập đã nộp" : "Nộp bài tập"}
+            {isHistoryMode
+              ? locale === "en"
+                ? "Submitted Exercise"
+                : "Bài tập đã nộp"
+              : t.lessonExtra.submitExercise}
           </div>
           <div className="p-6">
             <div className="font-semibold text-sm">
-              {isHistoryMode ? "Nội dung đã nộp" : "Nhập câu trả lời của bạn"}
+              {isHistoryMode
+                ? locale === "en"
+                  ? "Submitted Answer"
+                  : "Nội dung đã nộp"
+                : t.lessonExtra.enterAnswer}
             </div>
             {dataLesson?.practiceType === "upload_file" ? (
               <>
@@ -447,7 +472,11 @@ export default function StepsExercise2({
               <div className="mt-6">
                 <CKEditorWrapper
                   placeholder={
-                    isHistoryMode ? "Nội dung đã nộp..." : "Viết gì đó..."
+                    isHistoryMode
+                      ? locale === "en"
+                        ? "Submitted answer..."
+                        : "Nội dung đã nộp..."
+                      : t.lessonExtra.writePlaceholder
                   }
                   value={writingContent}
                   onChange={(data: string) => {
@@ -461,9 +490,9 @@ export default function StepsExercise2({
                 />
                 {isHistoryMode && currentSubmission && (
                   <div className="text-xs text-gray-500 mt-2">
-                    Nộp lúc:{" "}
+                    {t.lessonExtra.submittedAt}:{" "}
                     {new Date(currentSubmission.submittedAt).toLocaleString(
-                      "vi-VN",
+                      locale === "en" ? "en-US" : "vi-VN",
                     )}
                   </div>
                 )}
@@ -490,7 +519,7 @@ export default function StepsExercise2({
               onClick={() => changeTab("stepsExercise1")}
               className="flex items-center gap-2 px-8 py-3 rounded-lg bg-gray-900 text-white font-semibold shadow hover:bg-gray-800 transition"
             >
-              Trở lại
+              {t.lessonExtra.backBtn}
             </Button>
           ) : (
             <Button
@@ -503,13 +532,13 @@ export default function StepsExercise2({
                 (dataLesson?.practiceType !== "upload_file" &&
                   !writingContent.trim())
               }
-              className="flex items-center gap-2 px-8 py-3 rounded-lg bg-gray-900 text-white font-semibold shadow hover:bg-gray-800 transition disabled:opacity-60"
+              className="flex items-center gap-2 px-8 py-3 rounded-lg bg-gray-900 text-white font-semibold shadow hover:bg-gray-800 transition disabled:opacity-60 cursor-pointer"
             >
               {isUploading ||
               submitPracticeFile.isPending ||
               submitPracticeWriting.isPending
-                ? "Đang xử lý..."
-                : "Nộp bài"}
+                ? t.lessonExtra.submitting
+                : t.lessonExtra.submitBtn}
             </Button>
           )}
         </div>

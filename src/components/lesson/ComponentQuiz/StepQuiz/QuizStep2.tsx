@@ -9,6 +9,7 @@ import { useQuizStore } from "@/store/slices/lesson.slice";
 import { ArrowRight } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import he from "he";
+import { useT } from "@/lib/i18n/dictionary";
 
 interface QuizOption {
   id: string;
@@ -192,6 +193,7 @@ export default function QuizStep2({
   changeTab,
   setAttemptId,
 }: IQuizStepProps) {
+  const { t, locale } = useT();
   // Sort questions by order
   const sortedQuestions = useMemo(() => {
     if (!dataLesson?.questions) return [];
@@ -261,8 +263,10 @@ export default function QuizStep2({
   }, [sortedQuestions, isHistoryMode, currentHistoryData]);
 
   const timeLimit = dataLesson?.duration
-    ? `${Math.max(1, Math.round(Number(dataLesson.duration) / 60))} phút`
-    : "Không giới hạn";
+    ? `${Math.max(1, Math.round(Number(dataLesson.duration) / 60))} ${t.lesson.minutes}`
+    : locale === "en"
+      ? "Unlimited"
+      : "Không giới hạn";
 
   // Calculate score - use history data, BE data, or frontend calculation
   const totalScore = useMemo(() => {
@@ -462,20 +466,14 @@ export default function QuizStep2({
         <div className="flex items-center justify-between px-8 pt-6 pb-4 border-b border-gray-200 border-dashed bg-white rounded-t-2xl">
           <div className="flex gap-6 text-sm text-gray-700">
             <span>
-              Số câu hỏi:{" "}
+              {t.lessonExtra.questionCount}:{" "}
               <span className="font-semibold text-black">
                 {sortedQuestions.length}
               </span>
             </span>
-            {/*<span>*/}
-            {/*  Số lần thử:{" "}*/}
-            {/*  <span className="font-semibold text-black">*/}
-            {/*    {dataTracking?.totalAttempt}/{dataLesson?.maxAttempts || 1}*/}
-            {/*  </span>*/}
-            {/*</span>*/}
           </div>
           <div className="text-sm text-gray-700 flex items-center gap-1">
-            Thời gian:{" "}
+            {t.lesson.duration}:{" "}
             <span className="bg-[#03A9F429] text-[#0288D1] px-2 py-0.5 rounded font-medium ml-1">
               {timeLimit}
             </span>
@@ -491,7 +489,12 @@ export default function QuizStep2({
             >
               <div>
                 <div className={`font-semibold text-lg`}>
-                  {quizState === "history" ? "Điểm lịch sử" : "Điểm của bạn"}:{" "}
+                  {quizState === "history"
+                    ? locale === "en"
+                      ? "Previous Score"
+                      : "Điểm lịch sử"
+                    : t.lessonExtra.yourScore}
+                  :{" "}
                   <span className={`font-bold text-2xl ${scoreText}`}>
                     {totalScore}/{maxPossibleScore}
                   </span>
@@ -505,8 +508,8 @@ export default function QuizStep2({
                 </div>
                 <div className="text-xs text-gray-500 mt-1">
                   {quizState === "history"
-                    ? `Thời gian làm bài: ${currentHistoryData?.attempt?.attemptAt ? new Date(currentHistoryData.attempt.attemptAt).toLocaleString("vi-VN") : "N/A"}`
-                    : `Bạn cần ít nhất ${dataLesson?.passingScore || 80}% điểm để vượt qua`}
+                    ? `${t.lessonExtra.submittedAt}: ${currentHistoryData?.attempt?.attemptAt ? new Date(currentHistoryData.attempt.attemptAt).toLocaleString(locale === "en" ? "en-US" : "vi-VN") : "N/A"}`
+                    : `${t.lesson.passingNote} ${dataLesson?.passingScore || 80}${t.lesson.passingSuffix}`}
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -567,7 +570,7 @@ export default function QuizStep2({
                     )}
                   </span>
                   <div className="text-sm text-gray-500 ml-auto w-max">
-                    ({question.point || defaultQuestionPoint} điểm)
+                    ({question.point || defaultQuestionPoint} {t.lesson.points})
                   </div>
                 </div>
 
@@ -710,13 +713,15 @@ export default function QuizStep2({
                       dangerouslySetInnerHTML={{
                         __html: he.decode(
                           (answers[idx].isCorrect === null
-                            ? "Câu hỏi chưa được trả lời"
+                            ? locale === "en"
+                              ? "Question not answered"
+                              : "Câu hỏi chưa được trả lời"
                             : quizState === "history"
-                              ? // For history mode, show basic explanation based on correctness
-                                answers[idx].isCorrect
+                              ? answers[idx].isCorrect
                                 ? question.correctExplanation ||
-                                  "Câu trả lời đúng"
-                                : question.incorrectHint || "Câu trả lời sai"
+                                  (locale === "en" ? "Correct answer" : "Câu trả lời đúng")
+                                : question.incorrectHint ||
+                                  (locale === "en" ? "Incorrect answer" : "Câu trả lời sai")
                               : quizResult && quizResult.answers.length > 0
                                 ? // Use explanation from BE response for submitted quiz
                                   (() => {
@@ -755,7 +760,7 @@ export default function QuizStep2({
                 disabled={!canSubmit || submitQuiz.isPending}
                 className="flex items-center gap-2 px-8 py-3 rounded-lg bg-gray-900 text-white font-semibold shadow hover:bg-gray-800 transition disabled:opacity-60"
               >
-                Nộp bài
+                {t.lessonExtra.submitBtn}
               </button>
             </div>
           )}
@@ -767,9 +772,9 @@ export default function QuizStep2({
                 changeTab("quizStep1");
                 setAttemptId(null);
               }}
-              className="flex items-center gap-2 px-8 py-3 rounded-lg bg-gray-900 text-white font-semibold shadow hover:bg-gray-800 transition disabled:opacity-60"
+              className="flex items-center gap-2 px-8 py-3 rounded-lg bg-gray-900 text-white font-semibold shadow hover:bg-gray-800 transition disabled:opacity-60 cursor-pointer"
             >
-              Trở lại
+              {t.lessonExtra.backBtn}
             </button>
           </div>
         </div>

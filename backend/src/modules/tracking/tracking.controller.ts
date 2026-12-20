@@ -481,7 +481,10 @@ export class TrackingController {
         const match = raw.match(/<div[^>]*class=["'][^"']*lang-en[^"']*["'][^>]*>([\s\S]*?)<\/div>\s*$/i);
         if (match?.[1]) return match[1];
         const idx = raw.indexOf("lang-en");
-        if (idx >= 0) return raw.slice(idx);
+        if (idx >= 0) {
+          const gt = raw.indexOf(">", idx);
+          return gt >= 0 ? raw.slice(gt + 1) : raw.slice(idx);
+        }
       }
       return raw;
     };
