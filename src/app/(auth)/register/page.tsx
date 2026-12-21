@@ -47,6 +47,7 @@ function RegisterPage() {
   const { mutate: register, isPending, error } = useRegister();
   const [showPassword, setShowPassword] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const router = useRouter();
   const setUserDraft = useAuthStore((state) => state.setUserDraft);
   const {
@@ -80,7 +81,9 @@ function RegisterPage() {
       } as any,
       "",
     );
-    register(dataToRegister);
+    register(dataToRegister, {
+      onError: () => setTurnstileReset((n) => n + 1),
+    });
   };
 
   const googleLogin = useGoogleLogin({
@@ -135,7 +138,9 @@ function RegisterPage() {
           >
             {(error || errorGoogle) && (
               <div className="rounded-[10px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-                {error?.message ||
+                {(error as any)?.response?.data?.message ||
+                  (errorGoogle as any)?.response?.data?.message ||
+                  error?.message ||
                   errorGoogle?.message ||
                   "Đã xảy ra lỗi khi đăng kí. Vui lòng thử lại."}
               </div>
@@ -235,7 +240,11 @@ function RegisterPage() {
             </div>
 
             <div className="flex w-full flex-col gap-3">
-              <TurnstileWidget action="signup" onToken={setTurnstileToken} />
+              <TurnstileWidget
+                action="signup"
+                onToken={setTurnstileToken}
+                resetKey={turnstileReset}
+              />
               <Button
                 type="submit"
                 disabled={isPending || isPendingGoogle}

@@ -48,7 +48,7 @@ export class AuthController {
   ) {
     await this.authService.verifyTurnstile(
       body.turnstileToken || body["cf-turnstile-response"],
-      "login",
+      ["login", "otp"],
       getClientIp(req),
     );
     const result = await this.authService.login(body.email, body.password);
@@ -120,7 +120,7 @@ export class AuthController {
   ) {
     await this.authService.verifyTurnstile(
       body.turnstileToken || body["cf-turnstile-response"],
-      "magic-link",
+      ["magic-link", "otp"],
       getClientIp(req),
     );
     return this.authService.requestMagicLink(body.email);

@@ -218,7 +218,7 @@ export class AuthService implements OnModuleInit {
 
   async verifyTurnstile(
     token: string | undefined,
-    expectedAction: string,
+    expectedAction: string | string[],
     clientIp?: string,
   ): Promise<void> {
     const { enabled } = this.getTurnstileConfig();
@@ -230,18 +230,21 @@ export class AuthService implements OnModuleInit {
       "";
     const configuredHosts = (this.configService.get<string>("TURNSTILE_HOSTNAMES") || "")
       .split(",")
-      .map((h) => h.trim())
+      .map((h) => h.trim().toLowerCase())
       .filter(Boolean);
     if (configuredHosts.length === 0) {
       const publicWeb =
         this.configService.get<string>("PUBLIC_WEB_URL") || "https://ai-hub.ap.vn";
       try {
-        configuredHosts.push(new URL(publicWeb).hostname);
+        configuredHosts.push(new URL(publicWeb).hostname.toLowerCase());
       } catch {
         configuredHosts.push("ai-hub.ap.vn");
       }
     }
     const expectedHostnames = new Set(configuredHosts);
+    const allowedActions = Array.isArray(expectedAction)
+      ? expectedAction
+      : [expectedAction];
 
     if (typeof token !== "string" || token.length === 0 || token.length > 2048) {
       throw new ForbiddenException("Bot verification required");
@@ -268,10 +271,11 @@ export class AuthService implements OnModuleInit {
       throw new ForbiddenException("Bot verification failed");
     }
 
+    const returnedHost = String(result?.hostname || "").toLowerCase();
     if (
       !result?.success ||
-      result.action !== expectedAction ||
-      !expectedHostnames.has(result.hostname)
+      !allowedActions.includes(result.action) ||
+      !expectedHostnames.has(returnedHost)
     ) {
       throw new ForbiddenException("Bot verification failed");
     }

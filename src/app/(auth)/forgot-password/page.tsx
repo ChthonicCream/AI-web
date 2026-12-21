@@ -36,6 +36,7 @@ function ForgotPasswordPage() {
   const { t } = useT();
   const { mutate: forgotPassword, isPending, error } = useForgotPassword();
   const [turnstileToken, setTurnstileToken] = React.useState("");
+  const [turnstileReset, setTurnstileReset] = React.useState(0);
   const router = useRouter();
 
   const form = useForm<ForgotPasswordFormData>({
@@ -46,10 +47,15 @@ function ForgotPasswordPage() {
   });
 
   const onSubmit = (data: ForgotPasswordFormData) => {
-    forgotPassword({
-      ...data,
-      ...(turnstileToken ? { turnstileToken } : {}),
-    } as any);
+    forgotPassword(
+      {
+        ...data,
+        ...(turnstileToken ? { turnstileToken } : {}),
+      } as any,
+      {
+        onError: () => setTurnstileReset((n) => n + 1),
+      },
+    );
   };
 
   return (
@@ -70,7 +76,8 @@ function ForgotPasswordPage() {
         >
           {error && (
             <div className="rounded-[10px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-              {error.message ||
+              {(error as any)?.response?.data?.message ||
+                error.message ||
                 "Đã xảy ra lỗi khi gửi yêu cầu. Vui lòng thử lại."}
             </div>
           )}
@@ -94,7 +101,11 @@ function ForgotPasswordPage() {
             )}
           />
 
-          <TurnstileWidget action="forgot-password" onToken={setTurnstileToken} />
+          <TurnstileWidget
+            action="forgot-password"
+            onToken={setTurnstileToken}
+            resetKey={turnstileReset}
+          />
           <Button
             type="submit"
             disabled={isPending}

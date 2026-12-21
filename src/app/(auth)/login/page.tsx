@@ -86,17 +86,28 @@ function LoginPage() {
   });
 
   const onSubmit = (data: LoginFormData) => {
-    login({
-      ...data,
-      ...(turnstileToken ? { turnstileToken } : {}),
-    } as any);
+    login(
+      {
+        ...data,
+        ...(turnstileToken ? { turnstileToken } : {}),
+      } as any,
+      {
+        onError: () => setTurnstileReset((n) => n + 1),
+      },
+    );
   };
 
   const handleDemoStudent = () => {
-    login({
-      email: "student@ai-hub.ap.vn",
-      password: "Student123!",
-    });
+    login(
+      {
+        email: "student@ai-hub.ap.vn",
+        password: "Student123!",
+        ...(turnstileToken ? { turnstileToken } : {}),
+      } as any,
+      {
+        onError: () => setTurnstileReset((n) => n + 1),
+      },
+    );
   };
 
   const handleRequestOtp = async () => {
@@ -261,7 +272,9 @@ function LoginPage() {
             >
               {(error || errorGoogle) && (
                 <div className="rounded-[10px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-                  {error?.message ||
+                  {(error as any)?.response?.data?.message ||
+                    (errorGoogle as any)?.response?.data?.message ||
+                    error?.message ||
                     errorGoogle?.message ||
                     "Sign-in failed. Please try again."}
                 </div>
