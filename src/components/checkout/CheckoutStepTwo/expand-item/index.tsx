@@ -4,15 +4,20 @@ import React, { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { useT } from "@/lib/i18n/dictionary";
+import { useCartStore } from "@/store/slices/cart.slice";
 
 export default function ExpandItem({ totalPrice }: { totalPrice?: number }) {
   const [isOpen, setIsOpen] = useState(true);
   const { t } = useT();
+  const { orderId } = useCartStore();
   const vietQrBank = process.env.NEXT_PUBLIC_VIETQR_BANK?.trim() || "";
   const vietQrAccount = process.env.NEXT_PUBLIC_VIETQR_ACCOUNT?.trim() || "";
   const vietQrAccountName =
     process.env.NEXT_PUBLIC_VIETQR_ACCOUNT_NAME?.trim() || "AI STUDY HUB";
   const hasVietQrConfig = Boolean(vietQrBank && vietQrAccount);
+  const transferMemo = orderId
+    ? `AISH${orderId.replace(/-/g, "").slice(0, 8).toUpperCase()}`
+    : "AISH";
 
   return (
     <div className="w-full border border-[#D4D4D8] rounded-xl p-4 shadow-sm bg-[#F4F4F5]">
@@ -88,8 +93,8 @@ export default function ExpandItem({ totalPrice }: { totalPrice?: number }) {
             </span>
             <div className="flex gap-[32px] justify-center lg:justify-start mt-4 items-center flex-col md:flex-row">
               <img
-                src={`https://img.vietqr.io/image/${encodeURIComponent(vietQrBank)}-${encodeURIComponent(vietQrAccount)}-compact2.png?amount=${Math.max(0, Math.round(totalPrice || 0))}&accountName=${encodeURIComponent(vietQrAccountName)}`}
-                alt="VietQR"
+                src={`https://img.vietqr.io/image/${encodeURIComponent(vietQrBank)}-${encodeURIComponent(vietQrAccount)}-compact2.png?amount=${Math.max(0, Math.round(totalPrice || 0))}&addInfo=${encodeURIComponent(transferMemo)}&accountName=${encodeURIComponent(vietQrAccountName)}`}
+                alt={`VietQR ${transferMemo}`}
                 className="w-[140px] lg:w-[190px] rounded-lg border bg-white p-1"
               />
               <div className="flex flex-col gap-2">
@@ -105,6 +110,12 @@ export default function ExpandItem({ totalPrice }: { totalPrice?: number }) {
                   {t.checkout.amountLabel}:{" "}
                   <span className="font-semibold">
                     {formatCurrency(totalPrice)}đ
+                  </span>
+                </span>
+                <span>
+                  {t.checkout.transferMemo}:{" "}
+                  <span className="font-semibold text-primary-main">
+                    {transferMemo}
                   </span>
                 </span>
                 <span className="text-xs text-slate-600">

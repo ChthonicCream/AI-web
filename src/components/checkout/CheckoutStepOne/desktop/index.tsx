@@ -5,7 +5,7 @@ import { Routes } from "@/lib/routes/routes";
 import { CartItem, useCartStore } from "@/store/slices/cart.slice";
 import { formatCurrency } from "@/lib/utils";
 import { Add, Trash } from "iconsax-react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
   useRefetchCart,
@@ -52,21 +52,36 @@ export default function CheckoutStepOneDesktop({
     );
   };
 
+  const getUnitPrice = (item: CartItem) =>
+    Number(
+      item?.product?.course?.discountedPrice ??
+        item?.product?.course?.regularPrice ??
+        0,
+    );
+
   const handleOrder = () => {
+    const productIds = (cartData || [])
+      .map((item) => item.productId || item.product?.id)
+      .filter(Boolean);
     orderCart.mutate(
       {
         cartId,
-        paymentMethod: "manual",
+        paymentMethod: "vietqr",
+        productIds,
       },
       {
         onSuccess: (data) => {
-          setOrderId(data.data.id);
-          setQrCodeUrl(
-            data?.data.payment?.gatewayPayment?.qrCodeUrl,
-          );
+          const created = data?.data ?? data;
+          const createdId = created?.id || "";
+          if (!createdId) {
+            console.error("Order created without id:", data);
+            return;
+          }
+          setOrderId(createdId);
+          setQrCodeUrl(created?.payment?.gatewayPayment?.qrCodeUrl || "");
           setStep(1);
           setVoucher("");
-          queryClient.invalidateQueries({queryKey: ['orders']})
+          queryClient.invalidateQueries({ queryKey: ["orders"] });
         },
         onError: (error) => {
           console.error("Error creating order:", error);
@@ -76,9 +91,11 @@ export default function CheckoutStepOneDesktop({
   };
 
   const totalPrice = useMemo(() => {
-    return cartData?.reduce((total, item) => {
-      return total + Number(item?.product.course.discountedPrice * item?.quantity || 0);
-    }, 0);
+    return (
+      cartData?.reduce((total, item) => {
+        return total + getUnitPrice(item) * (item?.quantity || 1);
+      }, 0) ?? 0
+    );
   }, [cartData]);
 
   const voucher = useMemo(() => {
@@ -150,10 +167,7 @@ export default function CheckoutStepOneDesktop({
                     <td className="py-3 px-4 font-semibold text-sm">
                       <div>
                         <div>
-                          {formatCurrency(
-                            transaction?.product.course.discountedPrice,
-                          )}
-                          đ
+                          {formatCurrency(getUnitPrice(transaction))}đ
                         </div>
                         <div className="font-normal text-[#71717B] line-through">
                           {formatCurrency(
@@ -188,8 +202,7 @@ export default function CheckoutStepOneDesktop({
                     </td>
                     <td className="py-3 px-4 font-semibold text-primary-main text-sm">
                       {formatCurrency(
-                        transaction?.product.course.discountedPrice *
-                          transaction?.quantity,
+                        getUnitPrice(transaction) * (transaction?.quantity || 1),
                       )}
                       đ
                     </td>
@@ -234,8 +247,11 @@ export default function CheckoutStepOneDesktop({
             <Button
               className="text-[#FFFFFF] px-4 py-2 rounded-lg"
               onClick={handleOrder}
+              disabled={!cartData?.length || orderCart.isPending}
             >
-
+              {orderCart.isPending && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
               Thanh toán
             </Button>
           </div>

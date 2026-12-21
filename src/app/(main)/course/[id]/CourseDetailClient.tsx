@@ -189,8 +189,8 @@ export default function CourseDetailPage() {
           },
         },
         {
-          onSuccess: () => {
-            refetchCart();
+          onSuccess: async () => {
+            await refetchCart();
             router.push(Routes.checkout);
           },
         },

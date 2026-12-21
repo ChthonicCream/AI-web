@@ -1,7 +1,5 @@
-import React from "react";
+import { redirect } from "next/navigation";
 
-function CartPage() {
-  return <div>CartPage</div>;
+export default function CartPage() {
+  redirect("/checkout");
 }
-
-export default CartPage;

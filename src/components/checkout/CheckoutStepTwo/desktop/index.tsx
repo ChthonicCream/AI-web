@@ -2,6 +2,7 @@ import React, { Dispatch, SetStateAction, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import ExpandItem from "@/components/checkout/CheckoutStepTwo/expand-item";
 import { CartItem, useCartStore } from "@/store/slices/cart.slice";
+import { cartAPI } from "@/api/endpoints/cart.api";
 import { formatCurrency } from "@/lib/utils";
 
 interface ICheckoutStepTwoDesktopProps {
@@ -13,14 +14,21 @@ export default function CheckoutStepTwoDesktop({
   setStep,
   cartData,
 }: ICheckoutStepTwoDesktopProps) {
-  const { voucher, clearCart } = useCartStore();
+  const { voucher, clearCart, cartId } = useCartStore();
+
+  const getUnitPrice = (item: CartItem) =>
+    Number(
+      item?.product?.course?.discountedPrice ??
+        item?.product?.course?.regularPrice ??
+        0,
+    );
 
   const totalPrice = useMemo(() => {
-    return cartData?.reduce((total, item) => {
-      return (
-        total + (item?.product.course.discountedPrice * item?.quantity || 0)
-      );
-    }, 0);
+    return (
+      cartData?.reduce((total, item) => {
+        return total + getUnitPrice(item) * (item?.quantity || 1);
+      }, 0) ?? 0
+    );
   }, [cartData]);
 
   const voucherSale = useMemo(() => {
@@ -36,8 +44,11 @@ export default function CheckoutStepTwoDesktop({
 
   const handleSubmit = () => {
     setStep(2);
-    clearCart()
-  }
+    clearCart();
+    if (cartId) {
+      cartAPI.clearCart(cartId).catch(() => {});
+    }
+  };
 
   return (
     <div className="flex gap-[40px] w-full px-[5%] mb-[100px] lg:flex-row flex-col">
@@ -64,7 +75,10 @@ export default function CheckoutStepTwoDesktop({
                 </div>
                 <div className="py-3 px-4">{transaction?.quantity}</div>
                 <div className="py-3 px-4 font-semibold text-primary-main text-sm w-1/4 text-end">
-                  {formatCurrency(transaction?.product.course.discountedPrice * transaction.quantity)}đ
+                  {formatCurrency(
+                    getUnitPrice(transaction) * (transaction.quantity || 1),
+                  )}
+                  đ
                 </div>
               </div>
             ))}
