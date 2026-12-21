@@ -79,7 +79,7 @@ export default function CheckoutStepOneDesktop({
           }
           setOrderId(createdId);
           setQrCodeUrl(created?.payment?.gatewayPayment?.qrCodeUrl || "");
-          setStep(1);
+          setStep(2);
           setVoucher("");
           queryClient.invalidateQueries({ queryKey: ["orders"] });
         },

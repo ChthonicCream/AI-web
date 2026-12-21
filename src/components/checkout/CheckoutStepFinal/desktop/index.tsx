@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { Routes } from "@/lib/routes/routes";
 import { QRCodeSVG } from "qrcode.react";
 import { CartItem, useCartStore } from "@/store/slices/cart.slice";
+import { cartAPI } from "@/api/endpoints/cart.api";
 import { formatCurrency } from "@/lib/utils";
 import { useGetOrderById } from "@/hooks/queries/order/useOrder";
 import { useAuthStore } from "@/store/slices/auth.slice";
@@ -16,7 +17,7 @@ interface ICheckoutStep {
 }
 
 export default function CheckoutStepFinalDesktop({ cartData }: ICheckoutStep) {
-  const { qrCodeUrl, orderId } = useCartStore();
+  const { qrCodeUrl, orderId, cartId, clearCart } = useCartStore();
   const router = useRouter();
   const { t } = useT();
   const hasNotifiedApprovalRef = useRef(false);
@@ -30,6 +31,16 @@ export default function CheckoutStepFinalDesktop({ cartData }: ICheckoutStep) {
 
   const { user } = useAuthStore();
   const paymentStatus = orderDetail?.payment?.status;
+
+  // The order now exists: empty the cart once the order details are loaded.
+  const hasClearedCartRef = useRef(false);
+  useEffect(() => {
+    if (orderDetail?.id && !hasClearedCartRef.current) {
+      hasClearedCartRef.current = true;
+      clearCart();
+      if (cartId) cartAPI.clearCart(cartId).catch(() => {});
+    }
+  }, [orderDetail?.id, cartId, clearCart]);
 
   useEffect(() => {
     if (paymentStatus === "completed" && !hasNotifiedApprovalRef.current) {
@@ -61,6 +72,8 @@ export default function CheckoutStepFinalDesktop({ cartData }: ICheckoutStep) {
   const hasVietQrConfig = Boolean(vietQrBank && vietQrAccount);
 
   const totalPrice = useMemo(() => {
+    const orderTotal = Number((orderDetail as any)?.totalAmountAfter ?? 0);
+    if (orderTotal > 0) return orderTotal;
     const itemsSum =
       orderDetail?.items?.reduce((total, item) => {
         return total + (item?.discountedPrice * item?.quantity || 0);
@@ -80,7 +93,7 @@ export default function CheckoutStepFinalDesktop({ cartData }: ICheckoutStep) {
   }, [orderDetail, cartData]);
 
   const fallbackVietQrImgUrl = useMemo(() => {
-    if (!hasVietQrConfig) return "";
+    if (!hasVietQrConfig || totalPrice <= 0) return "";
     const params = new URLSearchParams({
       amount: String(Math.max(0, Math.round(totalPrice))),
       addInfo: transferMemo,
@@ -260,12 +273,16 @@ export default function CheckoutStepFinalDesktop({ cartData }: ICheckoutStep) {
                     level="L"
                     minVersion={4}
                   />
-                ) : (
+                ) : fallbackVietQrImgUrl ? (
                   <img
                     src={fallbackVietQrImgUrl}
                     alt={`VietQR ${transferMemo}`}
                     className="h-44 w-40 rounded-lg border bg-white object-contain p-1"
                   />
+                ) : (
+                  <div className="flex h-44 w-40 items-center justify-center rounded-lg border bg-white">
+                    <Loader2 className="animate-spin text-slate-400" />
+                  </div>
                 )}
                 <div className="flex flex-col gap-3">
                   {hasVietQrConfig && (
