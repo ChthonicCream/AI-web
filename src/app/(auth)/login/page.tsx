@@ -39,7 +39,7 @@ const loginSchema = z.object({
 type LoginFormData = z.infer<typeof loginSchema>;
 
 const inputClassName =
-  "h-[54px] w-full rounded-[10px] border border-[rgba(145,158,171,0.32)] px-3.5 text-base leading-6 placeholder:text-text-disabled focus-visible:border-primary-main focus-visible:ring-primary-main/20";
+  "h-11 w-full rounded-[10px] border border-[rgba(145,158,171,0.32)] px-3.5 text-sm leading-5 placeholder:text-text-disabled focus-visible:border-primary-main focus-visible:ring-primary-main/20";
 
 function LoginPage() {
   const { t, locale } = useT();
@@ -219,9 +219,9 @@ function LoginPage() {
   };
 
   return (
-    <div className="flex w-full flex-col items-center gap-7">
-      <div className="flex w-full flex-col items-center gap-2 text-center">
-        <h1 className="text-[32px] font-normal leading-[48px] text-text-primary">
+    <div className="flex w-full flex-col items-center gap-4">
+      <div className="flex w-full flex-col items-center gap-1 text-center">
+        <h1 className="text-2xl font-normal leading-9 text-text-primary">
           {t.auth.signInTitle}
         </h1>
         <p className="flex flex-wrap items-center justify-center gap-1 text-sm leading-[22px]">
@@ -263,12 +263,12 @@ function LoginPage() {
         </button>
       </div>
 
-      <div className="flex w-full flex-col gap-5">
+      <div className="flex w-full flex-col gap-3.5">
         {authTab === "password" ? (
           <Form {...form}>
             <form
               onSubmit={form.handleSubmit(onSubmit)}
-              className="flex w-full flex-col gap-5"
+              className="flex w-full flex-col gap-3.5"
             >
               {(error || errorGoogle) && (
                 <div className="rounded-[10px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
@@ -346,7 +346,7 @@ function LoginPage() {
               <Button
                 type="submit"
                 disabled={isPending || isPendingGoogle}
-                className="h-12 w-full rounded-[10px] bg-primary-main text-base font-bold text-white hover:bg-primary-dark cursor-pointer"
+                className="h-11 w-full rounded-[10px] bg-primary-main text-sm font-bold text-white hover:bg-primary-dark cursor-pointer"
               >
                 {isPending ? (
                   <Loader2 className="mr-2 h-5 w-5 animate-spin text-white" />
@@ -421,13 +421,13 @@ function LoginPage() {
           <div className="h-px flex-1 bg-gray-200" />
         </div>
 
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2.5">
           <Button
             type="button"
             variant="outline"
             onClick={() => googleLogin()}
             disabled={isPending || isPendingGoogle}
-            className="h-12 w-full rounded-[10px] border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 flex items-center justify-center gap-2 cursor-pointer"
+            className="h-11 w-full rounded-[10px] border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 flex items-center justify-center gap-2 cursor-pointer"
           >
             <Image src="/icons/auth/google.svg" alt="Google" width={20} height={20} />
             {t.auth.googleBtn}
@@ -439,7 +439,7 @@ function LoginPage() {
               variant="outline"
               onClick={handleGithubLogin}
               disabled={isPending || isPendingGoogle}
-              className="h-12 w-full rounded-[10px] border border-slate-300 bg-slate-900 text-sm font-semibold text-white hover:bg-slate-800 flex items-center justify-center gap-2 cursor-pointer"
+              className="h-11 w-full rounded-[10px] border border-slate-300 bg-slate-900 text-sm font-semibold text-white hover:bg-slate-800 flex items-center justify-center gap-2 cursor-pointer"
             >
               <Github size={18} color="#fff" />
               {t.auth.githubBtn}
@@ -451,7 +451,7 @@ function LoginPage() {
             variant="outline"
             onClick={handleDemoStudent}
             disabled={isPending || isPendingGoogle}
-            className="h-11 w-full rounded-[10px] border border-cyan-200 bg-cyan-50 text-sm font-semibold text-cyan-800 hover:bg-cyan-100 flex items-center justify-center gap-2 cursor-pointer"
+            className="h-10 w-full rounded-[10px] border border-cyan-200 bg-cyan-50 text-sm font-semibold text-cyan-800 hover:bg-cyan-100 flex items-center justify-center gap-2 cursor-pointer"
           >
             <Sparkles size={16} />
             {t.auth.demoBtn}
