@@ -199,7 +199,10 @@ export class TrackingController {
             isPassed: latestWriting.isPassed,
             content: latestWriting.content || "",
             score: latestWriting.score,
-            comment: null,
+            comment:
+              typeof (latestWriting.result as any)?.feedback === "string"
+                ? (latestWriting.result as any).feedback
+                : null,
           }
         : undefined,
       file: latestFile
@@ -242,25 +245,205 @@ export class TrackingController {
     });
   }
 
+  private async callGeminiText(
+    prompt: string,
+    maxOutputTokens = 2048,
+    temperature = 0.3,
+  ): Promise<string | null> {
+    const geminiKey = this.configService.get<string>("GEMINI_API_KEY")?.trim();
+    if (!geminiKey) return null;
+    const geminiModel =
+      this.configService.get<string>("GEMINI_MODEL")?.trim() ||
+      "gemini-3.5-flash-lite";
+    try {
+      const gRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(20_000),
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: {
+              maxOutputTokens,
+              temperature,
+            },
+          }),
+        },
+      );
+      if (!gRes.ok) return null;
+      const gJson = (await gRes.json()) as any;
+      const parts: any[] = gJson?.candidates?.[0]?.content?.parts || [];
+      const joined = parts
+        .filter((p) => !p?.thought && typeof p?.text === "string")
+        .map((p) => p.text)
+        .join("")
+        .trim();
+      return joined || null;
+    } catch {
+      return null;
+    }
+  }
+
+  private async gradeWritingWithAi(
+    lesson: {
+      title?: string | null;
+      description?: string | null;
+      htmlContent?: string | null;
+    } | null,
+    answer: string,
+    locale: "vi" | "en",
+  ): Promise<{ score: number; feedback: string; gradedBy: "ai" | "rubric" }> {
+    const plainAnswer = stripHtml(answer).trim();
+    const lessonContext = stripHtml(
+      `${lesson?.title || ""}\n${lesson?.description || ""}\n${lesson?.htmlContent || ""}`,
+    ).slice(0, 2200);
+
+    const prompt =
+      locale === "en"
+        ? `You are a fair, encouraging AI Study Hub instructor grading a student's free-response exercise.\nReturn ONLY valid JSON (no markdown fences) matching:\n{"score": <integer 0-100>, "feedback": "<2-4 concise, constructive sentences explaining strengths and how to improve>"}\n\nLESSON CONTEXT:\n${lessonContext}\n\nSTUDENT ANSWER:\n${plainAnswer.slice(0, 3000)}`
+        : `Bạn là giảng viên AI Study Hub công tâm và tận tình, đang chấm bài tự luận của học viên.\nCHỈ trả về JSON hợp lệ (không bọc markdown) theo mẫu:\n{"score": <số nguyên 0-100>, "feedback": "<2-4 câu nhận xét ngắn gọn, cụ thể: điểm tốt và gợi ý cải thiện>"}\n\nNGỮ CẢNH BÀI HỌC:\n${lessonContext}\n\nBÀI LÀM HỌC VIÊN:\n${plainAnswer.slice(0, 3000)}`;
+
+    const raw = await this.callGeminiText(prompt, 768, 0.2);
+    if (raw) {
+      try {
+        const cleaned = raw
+          .replace(/^```(?:json)?\s*/i, "")
+          .replace(/\s*```$/, "")
+          .trim();
+        const match = cleaned.match(/\{[\s\S]*\}/);
+        const parsed = JSON.parse(match ? match[0] : cleaned);
+        const score = Math.max(
+          0,
+          Math.min(100, Math.round(Number(parsed?.score))),
+        );
+        const feedback = String(parsed?.feedback || "").trim();
+        if (Number.isFinite(score) && feedback) {
+          return { score, feedback, gradedBy: "ai" };
+        }
+      } catch {
+        // Fallback to rubric below
+      }
+    }
+
+    const words = plainAnswer.split(/\s+/).filter(Boolean).length;
+    const score =
+      words >= 40 ? 85 : words >= 20 ? 75 : words >= 8 ? 60 : 40;
+    const feedback =
+      locale === "en"
+        ? `Automated rubric score based on response depth (${words} words). Try expanding with concrete examples and key terms from the lesson to raise your score.`
+        : `Điểm chấm tự động theo độ đầy đủ (${words} từ). Hãy bổ sung ví dụ cụ thể và thuật ngữ chính từ bài học để cải thiện điểm số.`;
+    return { score, feedback, gradedBy: "rubric" };
+  }
+
   @UseGuards(JwtAuthGuard)
   @Post("courses/:courseId/lessons/practice-submissions/:lessonId/writing")
-  submitPracticeWriting(
+  async submitPracticeWriting(
     @CurrentUser() user: AuthUser,
     @Param("lessonId") lessonId: string,
-    @Body() body: any,
+    @Body() body: { content?: string; answer?: string; locale?: "vi" | "en" },
   ) {
-    return this.prisma.practiceSubmission.create({
+    const content = String(body?.content || body?.answer || "").trim();
+    const locale = body?.locale === "en" ? "en" : "vi";
+    const lesson = await this.prisma.lesson.findUnique({
+      where: { id: lessonId },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        htmlContent: true,
+        passingScore: true,
+      },
+    });
+    const passingScore = lesson?.passingScore ?? 70;
+    const graded = await this.gradeWritingWithAi(lesson, content, locale);
+    const isPassed = graded.score >= passingScore;
+
+    const saved = await this.prisma.practiceSubmission.create({
       data: {
         userId: user.id,
         lessonId,
         type: "writing",
-        content: body.content || body.answer || "",
+        content,
         status: "completed",
-        score: 100,
-        isPassed: true,
-        passedAt: new Date(),
+        score: graded.score,
+        isPassed,
+        passedAt: isPassed ? new Date() : null,
+        result: {
+          feedback: graded.feedback,
+          gradedBy: graded.gradedBy,
+          gradedAt: new Date().toISOString(),
+        },
       },
     });
+    return {
+      ...saved,
+      feedback: graded.feedback,
+      gradedBy: graded.gradedBy,
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post("courses/:courseId/lessons/practice-submissions/:lessonId/writing/ai-grade")
+  async gradeLatestPracticeWriting(
+    @CurrentUser() user: AuthUser,
+    @Param("lessonId") lessonId: string,
+    @Body() body: { content?: string; locale?: "vi" | "en" },
+  ) {
+    const locale = body?.locale === "en" ? "en" : "vi";
+    const latest = await this.prisma.practiceSubmission.findFirst({
+      where: { userId: user.id, lessonId, type: "writing" },
+      orderBy: { submittedAt: "desc" },
+    });
+    const answer = String(body?.content || latest?.content || "").trim();
+    if (!answer) {
+      return { ok: false, message: "No writing answer found to grade." };
+    }
+    const lesson = await this.prisma.lesson.findUnique({
+      where: { id: lessonId },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        htmlContent: true,
+        passingScore: true,
+      },
+    });
+    const passingScore = lesson?.passingScore ?? 70;
+    const graded = await this.gradeWritingWithAi(lesson, answer, locale);
+    const isPassed = graded.score >= passingScore;
+
+    if (latest) {
+      const updated = await this.prisma.practiceSubmission.update({
+        where: { id: latest.id },
+        data: {
+          content: answer,
+          score: graded.score,
+          isPassed,
+          passedAt: isPassed ? latest.passedAt || new Date() : null,
+          result: {
+            feedback: graded.feedback,
+            gradedBy: graded.gradedBy,
+            gradedAt: new Date().toISOString(),
+          },
+        },
+      });
+      return {
+        ok: true,
+        submissionId: updated.id,
+        score: graded.score,
+        isPassed,
+        feedback: graded.feedback,
+        gradedBy: graded.gradedBy,
+      };
+    }
+    return {
+      ok: true,
+      score: graded.score,
+      isPassed,
+      feedback: graded.feedback,
+      gradedBy: graded.gradedBy,
+    };
   }
 
   @UseGuards(JwtAuthGuard)
@@ -427,6 +610,41 @@ export class TrackingController {
     };
   }
 
+  private async compactTutorHistory(
+    older: Array<{ role: "user" | "assistant"; text: string }>,
+    existingSummary: string,
+    locale: "vi" | "en",
+  ): Promise<string> {
+    if (older.length === 0) return existingSummary.trim();
+    const transcript = older
+      .map((m) => `[${m.role === "user" ? "User" : "Assistant"}] ${m.text.slice(0, 800)}`)
+      .join("\n\n");
+
+    // DeepSeek Harness-inspired checkpoint compaction prompt
+    const compactionInstruction =
+      locale === "en"
+        ? "You are performing a CONTEXT CHECKPOINT COMPACTION for an AI Study Tutor session. Condense the earlier dialogue into a concise handoff summary (max 6 bullet points) capturing: current learning progress, key concepts explained, learner questions/misconceptions, and open next steps. If an earlier <compacted-summary> is present, preserve still-true facts and merge newer points into it. Output only the concise bullet summary."
+        : "Bạn đang thực hiện CONTEXT CHECKPOINT COMPACTION cho phiên Trợ lý AI Học tập. Hãy cô đọng đoạn hội thoại cũ thành bản tóm tắt chuyển tiếp ngắn gọn (tối đa 6 gạch đầu dòng) gồm: tiến độ học hiện tại, khái niệm chính đã giải thích, thắc mắc/nhầm lẫn của học viên và bước tiếp theo. Nếu có <compacted-summary> cũ, hãy giữ thông tin còn đúng và hợp nhất thông tin mới. Chỉ xuất nội dung tóm tắt.";
+
+    const inputParts = [
+      existingSummary.trim()
+        ? `<compacted-summary>\n${existingSummary.trim()}\n</compacted-summary>`
+        : "",
+      transcript,
+      compactionInstruction,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+
+    const compacted = await this.callGeminiText(inputParts, 600, 0.2);
+    if (compacted) return compacted;
+
+    const fallbackLines = older
+      .slice(-6)
+      .map((m) => `- ${m.role === "user" ? "Q" : "A"}: ${m.text.replace(/\s+/g, " ").slice(0, 140)}`);
+    return [existingSummary.trim(), ...fallbackLines].filter(Boolean).join("\n");
+  }
+
   @UseGuards(JwtAuthGuard)
   @Post("courses/:courseId/tutor")
   async askStudyTutor(
@@ -436,10 +654,68 @@ export class TrackingController {
       question?: string;
       lessonId?: string;
       locale?: "vi" | "en";
+      history?: Array<{ role: "user" | "assistant"; text: string }>;
+      summary?: string;
+      forceCompact?: boolean;
     },
   ) {
+    const RETAIN_RECENT_MESSAGES = 10;
     const question = String(body?.question || "").trim();
     const locale = body?.locale === "en" ? "en" : "vi";
+    const rawHistory = Array.isArray(body?.history)
+      ? body.history
+          .filter(
+            (m) =>
+              m &&
+              (m.role === "user" || m.role === "assistant") &&
+              typeof m.text === "string" &&
+              m.text.trim().length > 0,
+          )
+          .map((m) => ({ role: m.role, text: m.text.trim() }))
+      : [];
+
+    let compactedSummary = String(body?.summary || "").trim();
+    let didCompact = false;
+    let recentHistory = rawHistory.slice(-RETAIN_RECENT_MESSAGES);
+    const isCompactCommand = question.toLowerCase() === "/compact";
+
+    if (
+      rawHistory.length > RETAIN_RECENT_MESSAGES ||
+      (body?.forceCompact && rawHistory.length > 0) ||
+      (isCompactCommand && rawHistory.length > 0)
+    ) {
+      const olderCount = Math.max(
+        isCompactCommand ? 1 : 0,
+        rawHistory.length - RETAIN_RECENT_MESSAGES,
+      );
+      const older = rawHistory.slice(0, olderCount);
+      recentHistory = rawHistory.slice(-RETAIN_RECENT_MESSAGES);
+      if (older.length > 0) {
+        compactedSummary = await this.compactTutorHistory(
+          older,
+          compactedSummary,
+          locale,
+        );
+        didCompact = true;
+      }
+    }
+
+    if (isCompactCommand) {
+      return {
+        answer:
+          locale === "en"
+            ? `### Context Compacted\n\nEarlier turns have been condensed into a checkpoint summary while keeping the **${recentHistory.length} latest messages** verbatim.\n\n${compactedSummary ? `${compactedSummary}` : "_No earlier messages to compact yet._"}`
+            : `### Đã nén ngữ cảnh (/compact)\n\nCác tin nhắn cũ đã được tóm tắt thành checkpoint, đồng thời giữ nguyên **${recentHistory.length} tin nhắn gần nhất**.\n\n${compactedSummary ? `${compactedSummary}` : "_Chưa có tin nhắn cũ cần nén._"}`,
+        citations: [],
+        grounded: true,
+        mode: "compaction",
+        compacted: didCompact,
+        summary: compactedSummary,
+        retainedCount: recentHistory.length,
+        recentHistory,
+      };
+    }
+
     if (!question) {
       return {
         answer:
@@ -449,6 +725,10 @@ export class TrackingController {
         citations: [],
         grounded: true,
         mode: "curriculum-rag",
+        compacted: didCompact,
+        summary: compactedSummary,
+        retainedCount: recentHistory.length,
+        recentHistory,
       };
     }
 
@@ -525,53 +805,46 @@ export class TrackingController {
       snippet: r.snippet,
     }));
 
-    const geminiKey = this.configService.get<string>("GEMINI_API_KEY")?.trim();
-    if (geminiKey && ranked.length > 0) {
-      try {
-        const contextText = ranked
-          .map(
-            (r, idx) =>
-              `[${idx + 1}] ${r.moduleTitle} — ${r.title}\n${r.plain.slice(0, 1800)}`,
-          )
-          .join("\n\n");
-        const sysPrompt =
-          locale === "en"
-            ? "You are the AI Study Hub tutor. Answer concisely in English using Markdown, grounded ONLY in the provided course excerpts. Cite source numbers like [1], [2]."
-            : "Bạn là trợ lý học tập AI Study Hub. Hãy trả lời ngắn gọn, dễ hiểu bằng tiếng Việt (Markdown) CHỈ dựa trên trích đoạn bài học được cung cấp. Trích dẫn nguồn như [1], [2].";
+    if (ranked.length > 0) {
+      const contextText = ranked
+        .map(
+          (r, idx) =>
+            `[${idx + 1}] ${r.moduleTitle} — ${r.title}\n${r.plain.slice(0, 1800)}`,
+        )
+        .join("\n\n");
+      const checkpointBlock = compactedSummary
+        ? `This is an automatically generated checkpoint condensing earlier turns. Treat it as established context without restating it.\n\n<compacted-summary>\n${compactedSummary}\n</compacted-summary>\n\n`
+        : "";
+      const recentBlock =
+        recentHistory.length > 0
+          ? `<recent-messages>\n${recentHistory
+              .map(
+                (m) =>
+                  `[${m.role === "user" ? "User" : "Assistant"}] ${m.text.slice(0, 1000)}`,
+              )
+              .join("\n\n")}\n</recent-messages>\n\n`
+          : "";
+      const sysPrompt =
+        locale === "en"
+          ? "You are the AI Study Hub tutor. Answer concisely and completely in English using Markdown, grounded ONLY in the provided course excerpts (and prior conversation context). Cite source numbers like [1], [2]."
+          : "Bạn là trợ lý học tập AI Study Hub. Hãy trả lời ngắn gọn, đầy đủ và dễ hiểu bằng tiếng Việt (Markdown) CHỈ dựa trên trích đoạn bài học được cung cấp (kèm ngữ cảnh hội thoại). Trích dẫn nguồn như [1], [2].";
 
-        const geminiModel =
-          this.configService.get<string>("GEMINI_MODEL")?.trim() ||
-          "gemini-3.5-flash-lite";
-        const gRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(geminiKey)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            signal: AbortSignal.timeout(15_000),
-            body: JSON.stringify({
-              contents: [
-                {
-                  role: "user",
-                  parts: [
-                    {
-                      text: `${sysPrompt}\n\nCOURSE EXCERPTS:\n${contextText}\n\nQUESTION: ${question}`,
-                    },
-                  ],
-                },
-              ],
-            }),
-          },
-        );
-        if (gRes.ok) {
-          const gJson = (await gRes.json()) as any;
-          const answer =
-            gJson?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
-          if (answer) {
-            return { answer, citations, grounded: true, mode: "gemini-rag" };
-          }
-        }
-      } catch {
-        // Fallback to curriculum-rag answer below
+      const answer = await this.callGeminiText(
+        `${sysPrompt}\n\n${checkpointBlock}${recentBlock}COURSE EXCERPTS:\n${contextText}\n\nQUESTION: ${question}`,
+        2048,
+        0.3,
+      );
+      if (answer) {
+        return {
+          answer,
+          citations,
+          grounded: true,
+          mode: "gemini-rag",
+          compacted: didCompact,
+          summary: compactedSummary,
+          retainedCount: recentHistory.length,
+          recentHistory,
+        };
       }
     }
 
@@ -594,6 +867,15 @@ export class TrackingController {
               )
               .join("\n\n")}\n\n💡 *Mẹo: Xem các bài học trích dẫn bên dưới để đọc chi tiết và thực hành trực tiếp trong Python Playground.*`;
 
-    return { answer, citations, grounded: true, mode: "curriculum-rag" };
+    return {
+      answer,
+      citations,
+      grounded: true,
+      mode: "curriculum-rag",
+      compacted: didCompact,
+      summary: compactedSummary,
+      retainedCount: recentHistory.length,
+      recentHistory,
+    };
   }
 }

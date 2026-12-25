@@ -267,6 +267,35 @@ export class CoursesController {
     return { deleted: true };
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles("instructor", "admin")
+  @Patch("cms/courses/:courseId/modules/:moduleId/lessons/reorder")
+  async reorderLessons(
+    @Param("moduleId") moduleId: string,
+    @Body() body: { lessonIds?: string[]; lessons?: Array<{ id: string; order: number }> },
+  ) {
+    if (Array.isArray(body.lessonIds)) {
+      await Promise.all(
+        body.lessonIds.map((id, index) =>
+          this.prisma.lesson.updateMany({
+            where: { id, moduleId },
+            data: { order: index + 1 },
+          }),
+        ),
+      );
+    } else if (Array.isArray(body.lessons)) {
+      await Promise.all(
+        body.lessons.map((l) =>
+          this.prisma.lesson.updateMany({
+            where: { id: l.id, moduleId },
+            data: { order: l.order },
+          }),
+        ),
+      );
+    }
+    return { reordered: true };
+  }
+
   // ==================== LESSONS ====================
 
   @Get("courses/:courseId/modules/:moduleId/lessons")

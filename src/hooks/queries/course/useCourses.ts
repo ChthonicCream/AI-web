@@ -66,7 +66,8 @@ export const useEnrollmentsCheck = (id: string) => {
     queryKey: courseKeys.enrollmentCheck(id),
     queryFn: () => courseAPI.enrollmentsCheck(id),
     enabled: !!id && isAuthenticated,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 10 * 1000,
+    refetchOnWindowFocus: true,
   });
 };
 

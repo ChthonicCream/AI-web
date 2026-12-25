@@ -24,6 +24,7 @@ import { useCreateCart, useGetCart } from "@/hooks/queries/cart/useCartApi";
 import { useAuthStore } from "@/store/slices/auth.slice";
 import { useLanguageStore } from "@/store/slices/language.slice";
 import { useT } from "@/lib/i18n/dictionary";
+import { getAccountAvatar } from "@/lib/avatar";
 import { localizeCategoryTitle } from "@/lib/i18n/courseTitles";
 
 function Navbar() {
@@ -331,16 +332,14 @@ function Navbar() {
                 </div>
 
                 {mounted && isAuthenticated ? (
-                  <Image
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
                     onClick={navigateToProfile}
-                    src={
-                      user?.avatarUrl ||
-                      "/images/home/figma/avatar-1.png"
-                    }
+                    src={getAccountAvatar(user)}
                     alt="Avatar"
                     width={40}
                     height={40}
-                    className="cursor-pointer rounded-full h-8 w-8 lg:h-[40px] lg:w-[40px] object-cover shrink-0"
+                    className="cursor-pointer rounded-full h-8 w-8 lg:h-[40px] lg:w-[40px] object-cover shrink-0 border border-slate-200"
                   />
                 ) : (
                   <div className="lg:flex gap-2 items-center hidden">

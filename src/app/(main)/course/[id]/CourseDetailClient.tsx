@@ -226,10 +226,6 @@ export default function CourseDetailPage() {
       router.push(Routes.login);
       return;
     }
-    if (user?.type === UserType.INSTRUCTOR) {
-      toast.error(t.courseDetailExtra.notForTeacher);
-      return;
-    }
     if (moduleData?.data && moduleData?.data?.length > 0) {
       router.push(
         `/lesson?course=${slug}&module=${moduleData?.data?.[0]?.id}&lesson=${moduleData?.data?.[0]?.lessons?.[0]?.id}`,

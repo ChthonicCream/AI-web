@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { UILocale, useLanguageStore } from "@/store/slices/language.slice";
+import { buildStandardAvatarDataUri } from "@/lib/avatar";
 
 export const translations = {
   vi: {
@@ -150,35 +151,35 @@ export const translations = {
         {
           name: "Minh Anh (10 tuổi)",
           handle: "@minhanh",
-          image: "/images/home/figma/avatar-1.png",
+          image: buildStandardAvatarDataUri({ fullName: "Minh Anh", email: "minhanh@ai-hub.ap.vn" }),
           content:
             "Em thích AI Study Hub lắm! Mấy bài học Python & AI dễ hiểu kinh khủng, lại còn được tự tay chạy code ngay trên trình duyệt.",
         },
         {
           name: "Khôi Nguyên (12 tuổi)",
           handle: "@khoinguyen",
-          image: "/images/home/figma/avatar-2.png",
+          image: buildStandardAvatarDataUri({ fullName: "Khôi Nguyên", email: "khoinguyen@ai-hub.ap.vn" }),
           content:
             "Thầy cô ở AI Study Hub siêu nhiệt tình luôn, có gì không hiểu hỏi Trợ lý AI là được giải đáp ngay. Em thích nhất là mấy dự án thực tế!",
         },
         {
           name: "Đức Kiên (14 tuổi)",
           handle: "@duckien",
-          image: "/images/home/figma/avatar-3.png",
+          image: buildStandardAvatarDataUri({ fullName: "Đức Kiên", email: "duckien@ai-hub.ap.vn" }),
           content:
             "Lộ trình học song ngữ Việt - Anh rất rõ ràng, đi từ cơ bản đến nâng cao. Giờ em tự tin code và đọc tài liệu AI tiếng Anh hơn hẳn.",
         },
         {
           name: "Thanh Mai (11 tuổi)",
           handle: "@thanhmai",
-          image: "/images/home/figma/avatar-4.png",
+          image: buildStandardAvatarDataUri({ fullName: "Thanh Mai", email: "thanhmai@ai-hub.ap.vn" }),
           content:
             "Mấy bài giảng có sơ đồ trực quan và bài quiz chấm điểm ngay lập tức, không bị buồn ngủ tí nào!",
         },
         {
           name: "Quang Huy (13 tuổi)",
           handle: "@quanghuy",
-          image: "/images/home/figma/avatar-5.png",
+          image: buildStandardAvatarDataUri({ fullName: "Quang Huy", email: "quanghuy@ai-hub.ap.vn" }),
           content:
             "Cộng đồng của AI Study Hub rất hay ho, em được thực hành các dự án Machine Learning và nhận chứng chỉ điện tử sau khi hoàn thành.",
         },
@@ -968,35 +969,35 @@ export const translations = {
         {
           name: "Minh Anh (Age 10)",
           handle: "@minhanh",
-          image: "/images/home/figma/avatar-1.png",
+          image: buildStandardAvatarDataUri({ fullName: "Minh Anh", email: "minhanh@ai-hub.ap.vn" }),
           content:
             "I love AI Study Hub! The Python & AI lessons are super easy to follow, and I can run code right inside my browser.",
         },
         {
           name: "Khoi Nguyen (Age 12)",
           handle: "@khoinguyen",
-          image: "/images/home/figma/avatar-2.png",
+          image: buildStandardAvatarDataUri({ fullName: "Khoi Nguyen", email: "khoinguyen@ai-hub.ap.vn" }),
           content:
             "Whenever I get stuck, the AI Study Tutor points me straight to the right lesson. The hands-on projects are my favorite part!",
         },
         {
           name: "Duc Kien (Age 14)",
           handle: "@duckien",
-          image: "/images/home/figma/avatar-3.png",
+          image: buildStandardAvatarDataUri({ fullName: "Duc Kien", email: "duckien@ai-hub.ap.vn" }),
           content:
             "The side-by-side Vietnamese & English track makes it so much easier to read global AI docs while learning to code.",
         },
         {
           name: "Thanh Mai (Age 11)",
           handle: "@thanhmai",
-          image: "/images/home/figma/avatar-4.png",
+          image: buildStandardAvatarDataUri({ fullName: "Thanh Mai", email: "thanhmai@ai-hub.ap.vn" }),
           content:
             "Visual diagrams and instant-feedback quizzes make every lesson engaging and fun!",
         },
         {
           name: "Quang Huy (Age 13)",
           handle: "@quanghuy",
-          image: "/images/home/figma/avatar-5.png",
+          image: buildStandardAvatarDataUri({ fullName: "Quang Huy", email: "quanghuy@ai-hub.ap.vn" }),
           content:
             "Awesome structured courses—I completed my first ML project and downloaded my verifiable certificate right away.",
         },

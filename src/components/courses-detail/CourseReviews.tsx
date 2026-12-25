@@ -5,6 +5,7 @@ import { ArrowDown2, ArrowUp2 } from "iconsax-react";
 import { ReviewDialog } from "@/components/courses/components/ReviewDialog";
 import Image from "next/image";
 import { useT } from "@/lib/i18n/dictionary";
+import { getAccountAvatar } from "@/lib/avatar";
 
 interface Review {
   id: string;
@@ -34,20 +35,6 @@ interface CourseReviewsProps {
   onUpdateReview: (rating: number, comment: string, title?: string) => void;
   reviewSummaryData?: any;
 }
-
-const REVIEW_AVATARS = [
-  "/images/student/img.png",
-  "/images/student/img_1.png",
-  "/images/student/img_2.png",
-  "/images/student/img_3.png",
-  "/images/logo-mini.png",
-  "/images/student/img_4.png",
-  "/images/student/img_5.png",
-  "/images/student/img_6.png",
-  "/images/student/img_7.png",
-  "/images/student/img_8.png",
-  "/images/student/img_9.png",
-];
 
 export const CourseReviews: React.FC<CourseReviewsProps> = ({
   reviewData,
@@ -193,12 +180,16 @@ export const CourseReviews: React.FC<CourseReviewsProps> = ({
                 }`}
               >
                 <div className="flex items-start gap-3 mb-3">
-                  <div className="w-16 h-16 md:w-20 md:h-20 rounded-lg overflow-hidden relative flex-shrink-0 bg-gray-200">
-                    <Image
-                      src={REVIEW_AVATARS[index % REVIEW_AVATARS.length]}
+                  <div className="w-16 h-16 md:w-20 md:h-20 rounded-full overflow-hidden relative flex-shrink-0 bg-gray-100">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={getAccountAvatar({
+                        id: review.userId,
+                        fullName: review.user?.fullName,
+                        avatarUrl: (review.user as any)?.avatarUrl,
+                      })}
                       alt={review.user?.fullName || "Learner"}
-                      fill
-                      style={{ objectFit: "cover" }}
+                      className="w-full h-full object-cover rounded-full"
                     />
                   </div>
                   <div className="flex-1">

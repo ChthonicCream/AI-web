@@ -17,6 +17,7 @@ import { clsx } from "clsx";
 import Link from "next/link";
 import { useAuthContext } from "@/context/AuthProvider";
 import { useT } from "@/lib/i18n/dictionary";
+import { getAccountAvatar } from "@/lib/avatar";
 
 export const MenuMobile = () => {
   const router = useRouter();
@@ -182,12 +183,13 @@ export const MenuMobile = () => {
                 onClick={navigateToProfile}
                 className="bg-[#919EAB]/8 h-[60px] px-2.5 gap-3 w-full justify-between items-center rounded-[10px]"
               >
-                <Image
-                  src={user?.avatarUrl || "/images/home/figma/avatar-1.png"}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={getAccountAvatar(user)}
                   alt="Avatar"
                   width={40}
                   height={40}
-                  className="cursor-pointer rounded-full h-[40px] w-[40px] object-cover"
+                  className="cursor-pointer rounded-full h-[40px] w-[40px] object-cover border border-slate-200"
                 />
                 <div className="flex flex-col flex-1 items-start min-w-0">
                   <span className="leading-[22px] text-primary-contrastText font-semibold text-sm truncate w-full text-left">

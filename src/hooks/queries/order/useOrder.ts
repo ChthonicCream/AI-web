@@ -91,6 +91,9 @@ export const useApprovedOrder = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["orders-teacher"] });
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: ["enrollments"] });
+      queryClient.invalidateQueries({ queryKey: ["courses"] });
       toast.success("Duyệt đơn hàng thành công!");
     },
     onError: (error) => {

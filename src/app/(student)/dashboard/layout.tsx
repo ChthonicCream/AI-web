@@ -31,6 +31,7 @@ import { InstructorProfile, LearnerProfile } from "@/api/types/intructor.type";
 import { useCartStore } from "@/store/slices/cart.slice";
 import { Routes } from "@/lib/routes/routes";
 import { useT } from "@/lib/i18n/dictionary";
+import { getAccountAvatar } from "@/lib/avatar";
 import api from "@/api/api";
 
 export default function DashboardLayout({
@@ -110,14 +111,11 @@ export default function DashboardLayout({
             <div className="flex md:flex-row flex-col md:items-center  gap-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={
-                  (mounted && user?.avatarUrl) ||
-                  "/images/home/figma/avatar-1.png"
-                }
+                src={getAccountAvatar(mounted ? user : null)}
                 alt={mounted ? user?.fullName || "Avatar" : "Avatar"}
                 width={120}
                 height={120}
-                className="rounded-full border-4 border-white h-[120px] w-[120px] object-cover"
+                className="rounded-full border-4 border-white h-[120px] w-[120px] object-cover bg-slate-900"
               />
               <div className="flex flex-col items-start">
                 <h1 className="text-2xl font-bold mt-4 text-[#FFFFFF]">

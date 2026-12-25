@@ -13,7 +13,9 @@ import { Button } from "@/components/ui/button";
 import toast from "react-hot-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { CloseCircle, TickCircle } from "iconsax-react";
+import { RotateCcw, Sparkles } from "lucide-react";
 import { useT } from "@/lib/i18n/dictionary";
+import api from "@/api/api";
 
 // Interface for tracking data
 interface FileSubmission {
@@ -63,6 +65,14 @@ export default function StepsExercise2({
   const [writingContent, setWritingContent] = useState<string>("");
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [isRetrying, setIsRetrying] = useState(false);
+  const [isAiGrading, setIsAiGrading] = useState(false);
+  const [aiResult, setAiResult] = useState<{
+    score: number;
+    feedback: string;
+    gradedBy?: string;
+    isPassed?: boolean;
+  } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Determine if we're in history mode
@@ -83,6 +93,8 @@ export default function StepsExercise2({
       ? dataTracking.file
       : dataTracking.writing;
   }, [isHistoryMode, dataTracking, dataLesson?.practiceType]);
+
+  const isReadOnly = isHistoryMode && !isRetrying;
 
   // Load history data when in history mode
   useEffect(() => {
@@ -125,7 +137,7 @@ export default function StepsExercise2({
   const queryClient = useQueryClient();
 
   const handleUploadFile = (file: File) => {
-    if (!file || isHistoryMode) return;
+    if (!file || isReadOnly) return;
 
     setIsUploading(true);
     const formData = new FormData();
@@ -151,7 +163,7 @@ export default function StepsExercise2({
   const handleFileInputChange = (
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
-    if (isHistoryMode) return; // Don't allow file changes in history mode
+    if (isReadOnly) return;
 
     const file = event.target.files?.[0];
     if (file) {
@@ -174,7 +186,7 @@ export default function StepsExercise2({
   };
 
   const handleRemoveFile = () => {
-    if (isHistoryMode) return; // Don't allow file removal in history mode
+    if (isReadOnly) return;
 
     setFileData(null);
     setUploadedFile(null);
@@ -183,8 +195,61 @@ export default function StepsExercise2({
     }
   };
 
+  const handleRetry = () => {
+    setIsRetrying(true);
+    setAiResult(null);
+    if (dataLesson?.practiceType === "upload_file") {
+      setFileData(null);
+      setUploadedFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const handleMarkWithAi = async () => {
+    const answerText = writingContent.trim() || dataTracking?.writing?.content || "";
+    if (!answerText) {
+      toast.error(
+        locale === "en"
+          ? "Please enter an answer before grading with AI."
+          : "Vui lòng nhập nội dung trước khi chấm bằng AI.",
+      );
+      return;
+    }
+    setIsAiGrading(true);
+    try {
+      const res = await api.post(
+        `/courses/${dataCourse?.id}/lessons/practice-submissions/${dataLesson?.id}/writing/ai-grade`,
+        { content: answerText, locale },
+      );
+      if (res.data?.ok) {
+        setAiResult({
+          score: res.data.score,
+          feedback: res.data.feedback,
+          gradedBy: res.data.gradedBy,
+          isPassed: res.data.isPassed,
+        });
+        toast.success(
+          locale === "en"
+            ? `AI graded: ${res.data.score}/100`
+            : `AI đã chấm: ${res.data.score}/100`,
+        );
+        queryClient.invalidateQueries({
+          queryKey: ["PracticeTracking", dataCourse?.id, dataLesson?.id],
+        });
+      }
+    } catch {
+      toast.error(
+        locale === "en"
+          ? "Could not grade with AI right now."
+          : "Không thể chấm bằng AI lúc này.",
+      );
+    } finally {
+      setIsAiGrading(false);
+    }
+  };
+
   const handleSubmit = () => {
-    if (isHistoryMode) return; // Don't allow submission in history mode
+    if (isReadOnly) return;
 
     if (dataLesson?.practiceType === "upload_file") {
       // Submit file practice
@@ -198,6 +263,7 @@ export default function StepsExercise2({
           // Reset form
           setFileData(null);
           setUploadedFile(null);
+          setIsRetrying(false);
           if (fileInputRef.current) {
             fileInputRef.current.value = "";
           }
@@ -219,15 +285,26 @@ export default function StepsExercise2({
       }
 
       submitPracticeWriting.mutate(
-        { content: writingContent },
+        { content: writingContent, locale } as any,
         {
-          onSuccess: () => {
-            // Reset form
-            setWritingContent("");
+          onSuccess: (res: any) => {
+            setIsRetrying(false);
+            if (typeof res?.score === "number" && res?.feedback) {
+              setAiResult({
+                score: res.score,
+                feedback: res.feedback,
+                gradedBy: res.gradedBy,
+                isPassed: res.isPassed,
+              });
+            }
             queryClient.invalidateQueries({
               queryKey: ["PracticeTracking", dataCourse?.id, dataLesson?.id],
             });
-            changeTab("stepsExercise1");
+            toast.success(
+              locale === "en"
+                ? `Submitted & graded by AI: ${res?.score ?? "--"}/100`
+                : `Đã nộp & chấm bằng AI: ${res?.score ?? "--"}/100`,
+            );
           },
           onError: (error: any) => {
             console.error("Error submitting writing practice:", error);
@@ -384,12 +461,12 @@ export default function StepsExercise2({
               <>
                 <div
                   className={`bg-[#919EAB14] border border-dashed border-[#919EAB52] p-10 rounded-xl mt-3 flex flex-col items-center transition-colors ${
-                    isHistoryMode
+                    isReadOnly
                       ? "cursor-default"
                       : "cursor-pointer hover:border-[#919EAB]"
                   }`}
                   onClick={
-                    !isHistoryMode
+                    !isReadOnly
                       ? () => fileInputRef.current?.click()
                       : undefined
                   }
@@ -431,7 +508,7 @@ export default function StepsExercise2({
                           </a>
                         </>
                       )}
-                      {!isHistoryMode && (
+                      {!isReadOnly && (
                         <Button
                           variant="outline"
                           size="sm"
@@ -446,7 +523,7 @@ export default function StepsExercise2({
                       )}
                     </div>
                   )}
-                  {!isHistoryMode && (
+                  {!isReadOnly && (
                     <input
                       type="file"
                       ref={fileInputRef}
@@ -480,13 +557,13 @@ export default function StepsExercise2({
                   }
                   value={writingContent}
                   onChange={(data: string) => {
-                    if (isHistoryMode) {
+                    if (isReadOnly) {
                       return;
                     } else {
                       setWritingContent(data);
                     }
                   }}
-                  disabled={isHistoryMode}
+                  disabled={isReadOnly}
                 />
                 {isHistoryMode && currentSubmission && (
                   <div className="text-xs text-gray-500 mt-2">
@@ -499,28 +576,65 @@ export default function StepsExercise2({
               </div>
             )}
 
-            {/* Show comment if available */}
-            {isHistoryMode && currentSubmission?.comment && (
-              <div className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-                <div className="text-sm font-semibold text-yellow-800 mb-2">
-                  💬 Nhận xét từ giáo viên:
+            {/* Show AI / instructor feedback if available */}
+            {(aiResult?.feedback || (isHistoryMode && currentSubmission?.comment)) && (
+              <div className="mt-4 p-4 bg-cyan-50 border border-cyan-200 rounded-lg">
+                <div className="text-sm font-semibold text-cyan-900 mb-1.5 flex items-center gap-1.5">
+                  <Sparkles size={15} className="text-primary-main" />
+                  {locale === "en"
+                    ? "AI Evaluation & Feedback"
+                    : "Nhận xét & chấm điểm AI"}
+                  {typeof aiResult?.score === "number" && (
+                    <span className="ml-auto rounded-full bg-white border border-cyan-200 px-2.5 py-0.5 text-xs font-bold text-primary-main">
+                      {aiResult.score}/100
+                    </span>
+                  )}
                 </div>
-                <div className="text-sm text-yellow-700">
-                  {currentSubmission.comment}
+                <div className="text-sm text-cyan-950 whitespace-pre-line">
+                  {aiResult?.feedback || currentSubmission?.comment}
                 </div>
               </div>
             )}
           </div>
         </div>
 
-        <div className="flex justify-end mt-10">
-          {isHistoryMode ? (
+        <div className="flex flex-wrap justify-end gap-3 mt-10">
+          {dataLesson?.practiceType !== "upload_file" && (
             <Button
-              onClick={() => changeTab("stepsExercise1")}
-              className="flex items-center gap-2 px-8 py-3 rounded-lg bg-gray-900 text-white font-semibold shadow hover:bg-gray-800 transition"
+              type="button"
+              variant="outline"
+              onClick={handleMarkWithAi}
+              disabled={isAiGrading || (!writingContent.trim() && !dataTracking?.writing?.content)}
+              className="flex items-center gap-2 px-5 py-3 rounded-lg border-cyan-200 bg-cyan-50 text-cyan-900 font-semibold hover:bg-cyan-100 cursor-pointer"
             >
-              {t.lessonExtra.backBtn}
+              <Sparkles size={16} />
+              {isAiGrading
+                ? locale === "en"
+                  ? "Grading..."
+                  : "Đang chấm..."
+                : locale === "en"
+                  ? "Mark with AI"
+                  : "Chấm bằng AI"}
             </Button>
+          )}
+          {isReadOnly ? (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleRetry}
+                className="flex items-center gap-2 px-6 py-3 rounded-lg font-semibold cursor-pointer"
+              >
+                <RotateCcw size={16} />
+                {locale === "en" ? "Retry" : "Làm lại"}
+              </Button>
+              <Button
+                onClick={() => changeTab("stepsExercise1")}
+                className="flex items-center gap-2 px-8 py-3 rounded-lg bg-gray-900 text-white font-semibold shadow hover:bg-gray-800 transition cursor-pointer"
+              >
+                {t.lessonExtra.backBtn}
+              </Button>
+            </>
           ) : (
             <Button
               onClick={handleSubmit}

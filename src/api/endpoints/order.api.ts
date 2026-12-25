@@ -9,6 +9,24 @@ export const orderAPI = {
     return res;
   },
 
+  validateVoucher: async (payload: {
+    code: string;
+    subtotal?: number;
+    productIds?: string[];
+  }): Promise<{
+    valid: boolean;
+    code: string;
+    discountType: "percent" | "fixed" | null;
+    discountValue: number;
+    discountAmount: number;
+    finalAmount: number;
+    label: string;
+    message: string;
+  }> => {
+    const { data: res } = await api.post(`/orders/validate-voucher`, payload);
+    return res;
+  },
+
   approvedOrder: async (orderId: string): Promise<any> => {
     const { data: res } = await api.post(`/payments/manual/confirm/${orderId}`);
     return res;

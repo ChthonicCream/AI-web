@@ -21,7 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const res = await fetch(`${apiBase}/courses?limit=100`, {
-      next: { revalidate: 3600 },
+      cache: "no-store",
     });
     if (res.ok) {
       const json = (await res.json()) as { data?: Array<{ slug: string }> };

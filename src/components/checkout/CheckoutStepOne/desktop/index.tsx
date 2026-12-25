@@ -13,7 +13,9 @@ import {
   useUpdateCartItem,
 } from "@/hooks/queries/cart/useCartApi";
 import { useCreateOrder } from "@/hooks/queries/order/useOrder";
+import { orderAPI } from "@/api/endpoints/order.api";
 import { useQueryClient } from "@tanstack/react-query";
+import toast from "react-hot-toast";
 
 interface ICheckoutStepOneDesktopProps {
   setStep: Dispatch<SetStateAction<number>>;
@@ -28,7 +30,14 @@ export default function CheckoutStepOneDesktop({
   const { refetchCart } = useRefetchCart();
   const updateCart = useUpdateCartItem()
   const router = useRouter();
-  const [selectedVoucher] = useState<string | null>(null);
+  const [selectedVoucher, setSelectedVoucher] = useState<{
+    code: string;
+    discountAmount: number;
+    label: string;
+  } | null>(null);
+  const [voucherInput, setVoucherInput] = useState("");
+  const [voucherError, setVoucherError] = useState("");
+  const [voucherBusy, setVoucherBusy] = useState(false);
   const queryClient = useQueryClient()
 
   const deleteItem = useRemoveCartItem();
@@ -68,6 +77,7 @@ export default function CheckoutStepOneDesktop({
         cartId,
         paymentMethod: "vietqr",
         productIds,
+        ...(selectedVoucher?.code ? { voucherCode: selectedVoucher.code } : {}),
       },
       {
         onSuccess: (data) => {
@@ -99,8 +109,53 @@ export default function CheckoutStepOneDesktop({
   }, [cartData]);
 
   const voucher = useMemo(() => {
-    return 0;
+    if (!selectedVoucher || !totalPrice) return 0;
+    return Math.min(selectedVoucher.discountAmount, totalPrice);
   }, [totalPrice, selectedVoucher]);
+
+  const handleApplyVoucher = async () => {
+    const code = voucherInput.trim().toUpperCase();
+    if (!code) {
+      setVoucherError("Vui lòng nhập mã khuyến mại.");
+      return;
+    }
+    setVoucherBusy(true);
+    setVoucherError("");
+    try {
+      const productIds = (cartData || [])
+        .map((item) => item.productId || item.product?.id)
+        .filter(Boolean);
+      const res = await orderAPI.validateVoucher({
+        code,
+        subtotal: totalPrice,
+        productIds,
+      });
+      if (res.valid) {
+        setSelectedVoucher({
+          code: res.code,
+          discountAmount: res.discountAmount,
+          label: res.label,
+        });
+        setVoucher(res.code);
+        toast.success(res.message);
+      } else {
+        setSelectedVoucher(null);
+        setVoucher("");
+        setVoucherError(res.message);
+      }
+    } catch {
+      setVoucherError("Không thể kiểm tra mã khuyến mại lúc này.");
+    } finally {
+      setVoucherBusy(false);
+    }
+  };
+
+  const handleRemoveVoucher = () => {
+    setSelectedVoucher(null);
+    setVoucherInput("");
+    setVoucherError("");
+    setVoucher("");
+  };
 
   const totalSale = useMemo(() => {
     if (voucher && totalPrice) {
@@ -260,15 +315,57 @@ export default function CheckoutStepOneDesktop({
         <div className="bg-[#F4F4F5] mt-6 p-[24px] flex justify-between rounded-xl mb-16 lg:mb-0">
           <div className="w-full">
             <div className="text-lg font-semibold">Khuyến mại</div>
-            <div className="flex gap-4 mt-2">
-              <Input className="h-10 flex-1" placeholder="Mã khuyến mại" />
+            <div className="flex gap-3 mt-2">
+              <Input
+                className="h-10 flex-1 bg-white uppercase"
+                placeholder="VD: WELCOME10"
+                value={voucherInput}
+                onChange={(e) => setVoucherInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleApplyVoucher();
+                  }
+                }}
+                disabled={voucherBusy}
+              />
               <Button
+                type="button"
                 variant="default"
-                className="h-10 px-4 rounded-xl text-[#FFFFFF]"
+                className="h-10 px-4 rounded-xl text-[#FFFFFF] cursor-pointer"
+                onClick={handleApplyVoucher}
+                disabled={voucherBusy || !cartData?.length}
               >
-                Áp dụng
+                {voucherBusy ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  "Áp dụng"
+                )}
               </Button>
             </div>
+            {selectedVoucher && (
+              <div className="mt-2 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs text-emerald-800">
+                <span>
+                  Đã áp dụng <strong>{selectedVoucher.code}</strong> (-
+                  {formatCurrency(voucher)}đ)
+                </span>
+                <button
+                  type="button"
+                  onClick={handleRemoveVoucher}
+                  className="ml-2 font-semibold text-emerald-900 hover:underline cursor-pointer"
+                >
+                  Xóa
+                </button>
+              </div>
+            )}
+            {voucherError && (
+              <p className="mt-2 text-xs text-red-600">{voucherError}</p>
+            )}
+            <p className="mt-2 text-[11px] text-slate-500">
+              Mã đang mở: <span className="font-mono font-semibold">WELCOME10</span>,{" "}
+              <span className="font-mono font-semibold">AIHUB20</span>,{" "}
+              <span className="font-mono font-semibold">STUDENT50K</span>
+            </p>
           </div>
         </div>
       </div>

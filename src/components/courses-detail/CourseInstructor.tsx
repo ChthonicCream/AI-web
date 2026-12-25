@@ -4,6 +4,7 @@ import { ArrowDown2, ArrowUp2 } from "iconsax-react";
 import IconUser from "../../../public/icons/IconUser";
 import IconVideo from "../../../public/icons/IconVideo";
 import { useT } from "@/lib/i18n/dictionary";
+import { getAccountAvatar } from "@/lib/avatar";
 
 interface CourseInstructorProps {
   courseDetail: {
@@ -38,16 +39,18 @@ export const CourseInstructor: React.FC<CourseInstructorProps> = ({
       </h3>
       <div className="flex flex-col">
         <div className="flex gap-4 mb-4">
-          <div className="w-20 h-20 rounded-full bg-gray-200 flex-shrink-0 overflow-hidden relative">
-            <Image
-              src={
-                instructorProfileData?.data?.avatarUrl ||
-                "/images/home/figma/avatar-1.png"
-              }
+          <div className="w-20 h-20 rounded-full bg-gray-100 flex-shrink-0 overflow-hidden relative">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={getAccountAvatar({
+                id: (courseDetail?.owner as any)?.id,
+                email: (courseDetail?.owner as any)?.email,
+                fullName: courseDetail?.owner?.fullName,
+                type: "instructor",
+                avatarUrl: instructorProfileData?.data?.avatarUrl,
+              })}
               alt={courseDetail.owner.fullName}
-              fill
-              style={{ objectFit: "cover" }}
-              className="rounded-full"
+              className="w-full h-full object-cover rounded-full"
             />
           </div>
           <div>

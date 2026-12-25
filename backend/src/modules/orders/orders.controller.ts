@@ -21,6 +21,113 @@ import {
 } from "../../common/auth.guard";
 import { mapOrderPayment } from "../../common/mappers";
 
+interface VoucherRule {
+  code: string;
+  discountType: "percent" | "fixed";
+  discountValue: number;
+  maxDiscount?: number;
+  minSubtotal?: number;
+  label: string;
+}
+
+const DEFAULT_VOUCHERS: VoucherRule[] = [
+  {
+    code: "WELCOME10",
+    discountType: "percent",
+    discountValue: 10,
+    maxDiscount: 200000,
+    label: "10% off (max 200,000đ)",
+  },
+  {
+    code: "AIHUB20",
+    discountType: "percent",
+    discountValue: 20,
+    maxDiscount: 500000,
+    label: "20% off (max 500,000đ)",
+  },
+  {
+    code: "STUDENT50K",
+    discountType: "fixed",
+    discountValue: 50000,
+    minSubtotal: 100000,
+    label: "50,000đ off (min 100,000đ)",
+  },
+];
+
+function getVoucherCatalog(): VoucherRule[] {
+  const raw = process.env.DISCOUNT_CODES_JSON?.trim();
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
+    } catch {
+      // Fallback to default catalog if env JSON is malformed
+    }
+  }
+  return DEFAULT_VOUCHERS;
+}
+
+function evaluateVoucher(rawCode: string | undefined, subtotal: number) {
+  const code = String(rawCode || "").trim().toUpperCase();
+  if (!code) {
+    return {
+      valid: false,
+      code: "",
+      discountType: null as null,
+      discountValue: 0,
+      discountAmount: 0,
+      finalAmount: Math.max(0, subtotal),
+      label: "",
+      message: "Vui lòng nhập mã khuyến mại.",
+    };
+  }
+  const rule = getVoucherCatalog().find((v) => v.code.toUpperCase() === code);
+  if (!rule) {
+    return {
+      valid: false,
+      code,
+      discountType: null as null,
+      discountValue: 0,
+      discountAmount: 0,
+      finalAmount: Math.max(0, subtotal),
+      label: "",
+      message: `Mã khuyến mại "${code}" không hợp lệ hoặc đã hết hạn.`,
+    };
+  }
+  if (rule.minSubtotal && subtotal < rule.minSubtotal) {
+    return {
+      valid: false,
+      code: rule.code,
+      discountType: rule.discountType,
+      discountValue: rule.discountValue,
+      discountAmount: 0,
+      finalAmount: Math.max(0, subtotal),
+      label: rule.label,
+      message: `Đơn hàng tối thiểu ${rule.minSubtotal.toLocaleString("vi-VN")}đ để áp dụng mã ${rule.code}.`,
+    };
+  }
+  let discountAmount =
+    rule.discountType === "percent"
+      ? Math.round((subtotal * rule.discountValue) / 100)
+      : Math.round(rule.discountValue);
+  if (rule.maxDiscount) {
+    discountAmount = Math.min(discountAmount, rule.maxDiscount);
+  }
+  discountAmount = Math.max(0, Math.min(discountAmount, subtotal));
+  return {
+    valid: true,
+    code: rule.code,
+    discountType: rule.discountType,
+    discountValue: rule.discountValue,
+    discountAmount,
+    finalAmount: Math.max(0, subtotal - discountAmount),
+    label: rule.label,
+    message: `Đã áp dụng mã ${rule.code}: giảm ${discountAmount.toLocaleString("vi-VN")}đ`,
+  };
+}
+
 @UseGuards(JwtAuthGuard)
 @Controller()
 export class OrdersController {
@@ -35,6 +142,32 @@ export class OrdersController {
     payment: true,
   };
 
+  @Post("orders/validate-voucher")
+  async validateVoucher(
+    @Body()
+    body: {
+      code?: string;
+      subtotal?: number;
+      productIds?: string[];
+    },
+  ) {
+    let subtotal = Math.max(0, Number(body?.subtotal || 0));
+    if (subtotal === 0 && Array.isArray(body?.productIds) && body.productIds.length > 0) {
+      const courses = await this.prisma.course.findMany({
+        where: { id: { in: body.productIds }, deletedAt: null },
+        select: { regularPrice: true, discountedPrice: true },
+      });
+      subtotal = courses.reduce((sum, c) => {
+        const price =
+          c.discountedPrice !== null && c.discountedPrice !== undefined
+            ? c.discountedPrice
+            : c.regularPrice || 0;
+        return sum + price;
+      }, 0);
+    }
+    return evaluateVoucher(body?.code, subtotal);
+  }
+
   @Post("orders")
   async createOrder(
     @CurrentUser() user: AuthUser,
@@ -43,6 +176,7 @@ export class OrdersController {
       cartId?: string;
       notes?: string;
       paymentMethod?: string;
+      voucherCode?: string;
       productIds?: string[];
       items?: Array<{ productId: string; quantity?: number }>;
     },
@@ -104,15 +238,25 @@ export class OrdersController {
       };
     });
 
+    const voucherEval = body.voucherCode
+      ? evaluateVoucher(body.voucherCode, totalAfter)
+      : null;
+    const voucherDiscount = voucherEval?.valid ? voucherEval.discountAmount : 0;
+    const finalTotal = Math.max(0, totalAfter - voucherDiscount);
+    const notesParts = [body.notes?.trim() || ""].filter(Boolean);
+    if (voucherEval?.valid) {
+      notesParts.push(`[Voucher: ${voucherEval.code}]`);
+    }
+
     const created = await this.prisma.order.create({
       data: {
         userId: user.id,
         cartId: body.cartId || "",
         totalAmountBefore: totalBefore,
-        totalAmountAfter: totalAfter,
-        totalDiscount: Math.max(0, totalBefore - totalAfter),
+        totalAmountAfter: finalTotal,
+        totalDiscount: Math.max(0, totalBefore - finalTotal),
         currency: "VND",
-        notes: body.notes || null,
+        notes: notesParts.length > 0 ? notesParts.join(" ") : null,
         status: "pending",
         items: {
           create: itemCreates,
@@ -120,7 +264,7 @@ export class OrdersController {
         payment: {
           create: {
             userId: user.id,
-            amount: totalAfter,
+            amount: finalTotal,
             currency: "VND",
             method: body.paymentMethod || "vietqr",
             status: "pending",
@@ -275,6 +419,11 @@ export class OrdersController {
           await tx.course.update({
             where: { id: item.productId },
             data: { enrollmentCnt: { increment: 1 } },
+          });
+        } else if (existingEnrollment.deletedAt) {
+          await tx.enrollment.update({
+            where: { id: existingEnrollment.id },
+            data: { deletedAt: null },
           });
         }
       }

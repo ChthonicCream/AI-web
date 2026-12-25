@@ -18,7 +18,9 @@ import remarkGfm from "remark-gfm";
 import "katex/dist/katex.min.css";
 import api from "@/api/api";
 import { useT } from "@/lib/i18n/dictionary";
-import { BookOpen, Sparkles } from "lucide-react";
+import { BookOpen, Minimize2, Sparkles } from "lucide-react";
+
+const RETAIN_RECENT_MESSAGES = 10;
 
 const remarkPlugins = [remarkMath, remarkGfm];
 const rehypePlugins = [[rehypeKatex, { strict: false }]] as any;
@@ -56,6 +58,7 @@ export default function AIHelperModal({
   const [value, setValue] = useState("");
   const [loading, setLoading] = useState(false);
   const [listMessage, setListMessage] = useState<TutorMessage[]>([]);
+  const [compactedSummary, setCompactedSummary] = useState("");
   const messageContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -80,12 +83,21 @@ export default function AIHelperModal({
           "Cho ví dụ thực tế dễ hiểu",
         ];
 
-  async function handleAsk(preset?: string) {
+  async function handleAsk(preset?: string, forceCompact = false) {
     const text = (preset ?? value).trim();
-    if (!text || loading) return;
-    if (!preset) setValue("");
+    if ((!text && !forceCompact) || loading) return;
+    if (!preset && !forceCompact) setValue("");
 
-    setListMessage((prev) => [...prev, { text, isMe: true }]);
+    const priorHistory = listMessage
+      .filter((m) => m.mode !== "compaction")
+      .map((m) => ({
+        role: (m.isMe ? "user" : "assistant") as "user" | "assistant",
+        text: m.text,
+      }));
+
+    if (!forceCompact && text) {
+      setListMessage((prev) => [...prev, { text, isMe: true }]);
+    }
     setLoading(true);
     try {
       if (!courseId) {
@@ -102,19 +114,31 @@ export default function AIHelperModal({
         return;
       }
       const res = await api.post(`/courses/${courseId}/tutor`, {
-        question: text,
+        question: forceCompact ? "/compact" : text,
         lessonId,
         locale,
+        history: priorHistory,
+        summary: compactedSummary,
+        forceCompact,
       });
-      setListMessage((prev) => [
-        ...prev,
-        {
-          text: res.data?.answer || "No answer returned.",
-          isMe: false,
-          citations: res.data?.citations || [],
-          mode: res.data?.mode,
-        },
-      ]);
+      if (typeof res.data?.summary === "string") {
+        setCompactedSummary(res.data.summary);
+      }
+      setListMessage((prev) => {
+        const base =
+          res.data?.compacted && prev.length > RETAIN_RECENT_MESSAGES
+            ? prev.slice(-RETAIN_RECENT_MESSAGES)
+            : prev;
+        return [
+          ...base,
+          {
+            text: res.data?.answer || "No answer returned.",
+            isMe: false,
+            citations: res.data?.citations || [],
+            mode: res.data?.mode,
+          },
+        ];
+      });
     } catch {
       setListMessage((prev) => [
         ...prev,
@@ -134,17 +158,40 @@ export default function AIHelperModal({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="p-0 gap-0 rounded-2xl overflow-hidden max-w-2xl">
-        <div className="px-5 py-4 border-b border-slate-100 bg-slate-50">
-          <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <Sparkles size={18} className="text-primary-main" />
-            {locale === "en"
-              ? "AI Study Tutor (Curriculum-Grounded)"
-              : "Trợ lý AI Học tập (Trích dẫn bài giảng)"}
-          </DialogTitle>
-          <DialogDescription className="mt-1 text-xs text-slate-600">
-            {courseTitle || "AI Study Hub"}
-            {lessonTitle ? ` · ${lessonTitle}` : ""}
-          </DialogDescription>
+        <div className="px-5 py-4 border-b border-slate-100 bg-slate-50 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+              <Sparkles size={18} className="text-primary-main shrink-0" />
+              {locale === "en"
+                ? "AI Study Tutor (Curriculum-Grounded)"
+                : "Trợ lý AI Học tập (Trích dẫn bài giảng)"}
+            </DialogTitle>
+            <DialogDescription className="mt-1 text-xs text-slate-600">
+              {courseTitle || "AI Study Hub"}
+              {lessonTitle ? ` · ${lessonTitle}` : ""}
+            </DialogDescription>
+          </div>
+          <div className="flex items-center gap-2 shrink-0 pr-6">
+            <span className="hidden sm:inline-flex items-center rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600">
+              {Math.min(listMessage.length, RETAIN_RECENT_MESSAGES)}/{RETAIN_RECENT_MESSAGES}{" "}
+              {locale === "en" ? "recent" : "gần nhất"}
+              {compactedSummary ? " · Compacted" : ""}
+            </span>
+            <button
+              type="button"
+              disabled={loading || listMessage.length < 2}
+              onClick={() => handleAsk(undefined, true)}
+              title={
+                locale === "en"
+                  ? "Compact older context (keep 10 latest messages)"
+                  : "Nén ngữ cảnh cũ (giữ 10 tin nhắn mới nhất)"
+              }
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
+            >
+              <Minimize2 size={12} />
+              /compact
+            </button>
+          </div>
         </div>
 
         <div
