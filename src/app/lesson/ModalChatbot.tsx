@@ -18,7 +18,7 @@ import remarkGfm from "remark-gfm";
 import "katex/dist/katex.min.css";
 import api from "@/api/api";
 import { useT } from "@/lib/i18n/dictionary";
-import { BookOpen, Minimize2, Sparkles } from "lucide-react";
+import { BookOpen, RotateCcw, Sparkles } from "lucide-react";
 
 const RETAIN_RECENT_MESSAGES = 10;
 
@@ -60,6 +60,53 @@ export default function AIHelperModal({
   const [listMessage, setListMessage] = useState<TutorMessage[]>([]);
   const [compactedSummary, setCompactedSummary] = useState("");
   const messageContainerRef = useRef<HTMLDivElement>(null);
+  const storageKey = courseId ? `aish_tutor_ctx_${courseId}` : "";
+
+  useEffect(() => {
+    if (!storageKey || typeof window === "undefined") return;
+    try {
+      const raw = window.localStorage.getItem(storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed?.messages)) {
+          setListMessage(parsed.messages.slice(-RETAIN_RECENT_MESSAGES));
+        }
+        if (typeof parsed?.summary === "string") {
+          setCompactedSummary(parsed.summary);
+        }
+      } else {
+        setListMessage([]);
+        setCompactedSummary("");
+      }
+    } catch {
+      // Ignore corrupt local storage
+    }
+  }, [storageKey]);
+
+  useEffect(() => {
+    if (!storageKey || typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          messages: listMessage.slice(-RETAIN_RECENT_MESSAGES),
+          summary: compactedSummary,
+        }),
+      );
+    } catch {
+      // Ignore quota errors
+    }
+  }, [storageKey, listMessage, compactedSummary]);
+
+  const handleResetChat = () => {
+    setListMessage([]);
+    setCompactedSummary("");
+    if (storageKey && typeof window !== "undefined") {
+      try {
+        window.localStorage.removeItem(storageKey);
+      } catch {}
+    }
+  };
 
   useEffect(() => {
     if (messageContainerRef.current) {
@@ -172,25 +219,24 @@ export default function AIHelperModal({
             </DialogDescription>
           </div>
           <div className="flex items-center gap-2 shrink-0 pr-6">
-            <span className="hidden sm:inline-flex items-center rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600">
-              {Math.min(listMessage.length, RETAIN_RECENT_MESSAGES)}/{RETAIN_RECENT_MESSAGES}{" "}
+            <span className="inline-flex items-center rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-800 whitespace-nowrap">
+              {locale === "en" ? "Auto-compact" : "Tự nén"} ·{" "}
+              {Math.min(listMessage.length, RETAIN_RECENT_MESSAGES)}/
+              {RETAIN_RECENT_MESSAGES}{" "}
               {locale === "en" ? "recent" : "gần nhất"}
-              {compactedSummary ? " · Compacted" : ""}
+              {compactedSummary ? " · ✓" : ""}
             </span>
-            <button
-              type="button"
-              disabled={loading || listMessage.length < 2}
-              onClick={() => handleAsk(undefined, true)}
-              title={
-                locale === "en"
-                  ? "Compact older context (keep 10 latest messages)"
-                  : "Nén ngữ cảnh cũ (giữ 10 tin nhắn mới nhất)"
-              }
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
-            >
-              <Minimize2 size={12} />
-              /compact
-            </button>
+            {listMessage.length > 0 && (
+              <button
+                type="button"
+                disabled={loading}
+                onClick={handleResetChat}
+                title={locale === "en" ? "Reset conversation" : "Xóa hội thoại"}
+                className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
+              >
+                <RotateCcw size={13} />
+              </button>
+            )}
           </div>
         </div>
 

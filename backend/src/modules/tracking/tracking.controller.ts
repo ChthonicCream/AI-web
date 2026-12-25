@@ -660,6 +660,7 @@ export class TrackingController {
     },
   ) {
     const RETAIN_RECENT_MESSAGES = 10;
+    const AUTO_COMPACT_CHAR_THRESHOLD = 6000;
     const question = String(body?.question || "").trim();
     const locale = body?.locale === "en" ? "en" : "vi";
     const rawHistory = Array.isArray(body?.history)
@@ -678,18 +679,29 @@ export class TrackingController {
     let didCompact = false;
     let recentHistory = rawHistory.slice(-RETAIN_RECENT_MESSAGES);
     const isCompactCommand = question.toLowerCase() === "/compact";
+    const totalHistoryChars = rawHistory.reduce(
+      (sum, m) => sum + m.text.length,
+      0,
+    );
+    const needsCharCompaction =
+      totalHistoryChars > AUTO_COMPACT_CHAR_THRESHOLD && rawHistory.length >= 4;
 
     if (
       rawHistory.length > RETAIN_RECENT_MESSAGES ||
+      needsCharCompaction ||
       (body?.forceCompact && rawHistory.length > 0) ||
       (isCompactCommand && rawHistory.length > 0)
     ) {
+      const targetRetain =
+        needsCharCompaction && rawHistory.length <= RETAIN_RECENT_MESSAGES
+          ? Math.max(2, Math.floor(rawHistory.length / 2))
+          : RETAIN_RECENT_MESSAGES;
       const olderCount = Math.max(
         isCompactCommand ? 1 : 0,
-        rawHistory.length - RETAIN_RECENT_MESSAGES,
+        rawHistory.length - targetRetain,
       );
       const older = rawHistory.slice(0, olderCount);
-      recentHistory = rawHistory.slice(-RETAIN_RECENT_MESSAGES);
+      recentHistory = rawHistory.slice(-targetRetain);
       if (older.length > 0) {
         compactedSummary = await this.compactTutorHistory(
           older,
