@@ -10,9 +10,9 @@
 
 ## 🎬 **Demo Video: AI Study Hub — Bilingual AI & Python Learning Platform (Full Live Demo)**
 
-[![AI Study Hub — Bilingual AI & Python Learning Platform (Full Live Demo)](public/images/demo-thumbnail.png)](https://res.cloudinary.com/ur5ljv15/video/upload/v1798251257/ai-study-hub/ai_study_hub_demo_final.mp4)
+[![AI Study Hub — Bilingual AI & Python Learning Platform (Full Live Demo)](public/images/demo-thumbnail.png)](https://youtu.be/QTB-3HNi1JY)
 
-▶ **[Watch full narrated demo video (`02:21` · HD 1920×960)](https://res.cloudinary.com/ur5ljv15/video/upload/v1798251257/ai-study-hub/ai_study_hub_demo_final.mp4)**
+▶ **[Watch full narrated demo video on YouTube (`02:21` · HD 1920×960)](https://youtu.be/QTB-3HNi1JY)**
 
 ---
 
